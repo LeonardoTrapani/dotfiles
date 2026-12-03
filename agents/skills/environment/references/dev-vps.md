@@ -21,8 +21,8 @@ Contabo VPS on Ubuntu 24.04, reachable only through the tailnet (ufw drops every
 `~/dotfiles` stays on `main`; every installed config is a symlink into it, so a change reaches this machine as a merged PR followed by `git -C ~/dotfiles pull`. Never edit an installed path or switch `~/dotfiles` off `main`: both change every thread's configuration.
 
 - **Stowed** with `stow --no-folding`: `bash`, `git`, `nvim`, `tmux`, `bin`, `mcp`, `herdr`, `starship-macos`, plus `~/.inputrc` from `bash-macos`.
-- **Agents:** `agents/setup.sh` links `AGENTS.md`, `claude-settings.json` and the skills into `~/.claude`, `~/.claude-a`, `~/.claude-b` and `~/.codex`. Rerun it after adding a skill.
-- **Check** for links a harness replaced with a file, and writes through a link: `find ~/.bashrc ~/.claude*/settings.json ~/.claude*/CLAUDE.md ~/.codex/AGENTS.md -maxdepth 0 ! -type l` and `git -C ~/dotfiles status --short`.
+- **Agents:** `agents/setup.sh` links `AGENTS.md`, `claude-settings.json` and the skills into `~/.claude`, `~/.claude-a`, `~/.claude-b`, `~/.codex`, `~/.gemini` and any T3 Antigravity provider dir under `~/.t3/userdata/providers/antigravity/`. Rerun it after adding a skill.
+- **Check** for links a harness replaced with a file, and writes through a link: `find ~/.bashrc ~/.claude*/settings.json ~/.claude*/CLAUDE.md ~/.codex/AGENTS.md ~/.gemini/AGENTS.md ~/.t3/userdata/providers/antigravity/*/AGENTS.md -maxdepth 0 ! -type l` and `git -C ~/dotfiles status --short`.
 
 ## T3
 

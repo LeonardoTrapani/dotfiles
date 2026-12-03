@@ -104,6 +104,9 @@ for package in "${PACKAGES[@]}"; do
   run stow --dir "$DOTFILES_DIR" --target "$HOME" --no-folding "$package"
 done
 
+log "Linking agent instructions, settings and skills"
+run env BACKUP_DIR="$BACKUP_DIR" "$DOTFILES_DIR/agents/setup.sh"
+
 log "Installing Pi extension dependencies"
 while IFS= read -r -d '' package_json; do
   extension_dir="$(dirname "$package_json")"
