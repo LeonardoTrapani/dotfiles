@@ -1,0 +1,36 @@
+{
+  "title": "OrderLifecycle · Harel Statechart",
+  "initial": "Pending",
+  "mermaid": "stateDiagram-v2\n  direction TB\n\n  state OrderLifecycle {\n    [*] --> Pending: OrderCreated\n    Pending: Pending\n    Pending: entry / armTimer(15m)\n    state check <<choice>>\n    Pending --> check: PaymentReceived | after(15m)\n    check --> Active: [paid]\n    check --> Expired: [timeout]\n\n    state Active {\n      [*] --> Preparing\n      Preparing --> Shipped: Dispatched\n    }\n\n    Active --> Cancelled: CancelRequested\n    --\n    [*] --> Unsubscribed\n    Unsubscribed --> Notified: SmsOptIn\n  }\n\n  OrderLifecycle --> Archived: RetentionEnded\n  Archived --> [*]\n\n  class Pending,Preparing,Shipped blue\n  class Notified orange\n  class Expired,Cancelled breaks",
+  "items": {
+    "Pending": {
+      "title": "Pending (15m hold)",
+      "badge": "State · Durable Object",
+      "summary": "Holds inventory until `PaymentReceived` or the `15m` timer fires.",
+      "meta": [
+        ["Entry", "`armTimer(15m)`"],
+        ["Invariant", "Only one payment attempt succeeds."]
+      ],
+      "variants": [
+        { "tab": "Option A (15m)", "body": "Standard checkout hold; releases stock quickly." },
+        { "tab": "Option B (30m)", "body": "Longer hold for bank transfers." }
+      ],
+      "next": [
+        ["edge:PaymentReceived | after(15m)", "→ PaymentReceived | after(15m)"],
+        ["Active", "→ Active"]
+      ]
+    },
+    "edge:PaymentReceived | after(15m)": {
+      "title": "Transition: Pending → Choice",
+      "badge": "Trigger · 2-way race",
+      "summary": "Races payment webhook against the 15-minute hold expiry.",
+      "meta": [["Guard", "`[paid]` enters `Active`; `[timeout]` releases stock."]],
+      "next": [["Active", "→ Active"], ["Expired", "→ Expired"]]
+    },
+    "Active": {
+      "title": "Active Fulfillment",
+      "badge": "Composite State",
+      "summary": "Nested fulfillment stages; `CancelRequested` exits from any substate."
+    }
+  }
+}

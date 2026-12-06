@@ -2,7 +2,7 @@
 
 - Reply in my language.
 - Stay in the turn until every subagent and command you started has finished; only then reply.
-- Lead with the thing itself, drawn: a prototype, diagram, chart or screenshot through `html_render`, checked first with `html_preview` at 728 and 360 px. Text under it adds only what it cannot show: at most three short lines per item, no account of how you got there.
+- Lead with the thing itself, drawn: a prototype, diagram, chart or screenshot through `html_render`, checked first with `html_preview` at 728 and 360 px. Statecharts, lifecycles and flow diagrams go through the `statechart` skill. Text under it adds only what it cannot show: at most three short lines per item, no account of how you got there.
 - Number everything I might answer, one count continued from your last reply; a variant is a `- a.` bullet under its number. Each question carries your recommendation.
 
 ## Changing code
