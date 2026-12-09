@@ -107,6 +107,9 @@ done
 log "Linking agent instructions, settings and skills"
 run env BACKUP_DIR="$BACKUP_DIR" "$DOTFILES_DIR/agents/setup.sh"
 
+log "Installing T3 Code themes"
+run env BACKUP_DIR="$BACKUP_DIR" "$DOTFILES_DIR/t3/install-themes.sh"
+
 log "Installing Pi extension dependencies"
 while IFS= read -r -d '' package_json; do
   extension_dir="$(dirname "$package_json")"
