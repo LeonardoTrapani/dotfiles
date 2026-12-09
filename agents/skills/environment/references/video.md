@@ -29,12 +29,19 @@ draft voice and say so.
 A proof video shows the real implementation, not an animation of it.
 
 Record a web or Device panel flow yourself in one turn: `preview_recording_start`,
-then `preview_evaluate` with [journey.js](journey.js)'s text plus
-`play(task, [...steps])`, then `preview_recording_stop`. A step is `'Name'` (a click
-on the visible element labelled Name, or a CSS selector), `{type, into}`, `{press}`,
-`{see}` (waits for text) or `{say}` (a caption alone); any takes a `label`. The
-first failed step ends the run. The recording comes framed and captioned: trim the
-lead before the first step and publish it as it is.
+then `preview_evaluate` with the text of [journey-target.js](journey-target.js),
+[journey-pointer.js](journey-pointer.js), [journey-step.js](journey-step.js) and
+[journey.js](journey.js), in that order, plus `play(task, [...steps])`, then
+`preview_recording_stop`. Steps:
+
+- `'Name'` or `{click: 'Name'}` clicks the visible element with that accessible name, or a CSS selector (containing #, ., [, : or >).
+- `{type, into}` types into a field, which must keep the text; `{press}` presses a key.
+- `{drag: 'Name', by: [dx, dy]}` presses a mouse on the target, a range at its thumb, and lets go that many CSS pixels away; `{swipe: 'up', on: 'Name'}` runs a finger across the middle of the target, or of the page without `on`, up, down, left or right; `{hold: 'Name', ms: 800}` presses the target that long. None sends a click.
+- `{see}` waits for text the step brings, never a timer; `{say}` is a caption alone. A click or hold passes only if the address or a part of the page that was still changes, a drag or hold also if the target's value or `aria-valuenow` changes, a swipe if what it crosses scrolls, a key if focus moves; on a page that changes on its own, such as one with a clock, a click passes only through a new address or a `see` in it: `{click: 'Rename', see: 'New name'}`.
+- Any step takes a `label` naming the action and field, never typed or private text, and `add` or `chg`, a name or selector that must be on the page once it has run.
+
+The first failed step ends the run. The recording comes framed and captioned: trim
+the lead before the first step and publish it as it is.
 
 Delegate a desktop app's capture to a Codex subagent with computer use in a fresh
 isolated session. Give it the app or preview URL, the input-to-outcome journey to demonstrate,

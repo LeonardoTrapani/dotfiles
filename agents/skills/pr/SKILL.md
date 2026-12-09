@@ -122,9 +122,9 @@ This applies to backend, API, CLI and infrastructure changes too.
 
 - **Screenshots** prove states and outcomes. Any visible change gets before and after screenshots,
   taken once the state's own text or element shows, never after a timer. Run
-  [page-audit.js](references/page-audit.js) through `preview_evaluate` on each captured
-  state and fix the duplicates, clipping, overflow, false loading, empty and error
-  states it reports before using the capture.
+  [page-audit.js](references/page-audit.js)'s `auditPage()` through `preview_evaluate` on each captured
+  state, fix what it reports (repeated text and actions, clipping, overflow, low
+  contrast, errors) and check empty and loading states yourself before using the capture.
 - **Recordings** prove sequences. When the change is an interaction, a flow across
   pages, streaming, timing or anything a still image cannot show, add a proof
   video. Record it by the [video reference](../environment/references/video.md).
