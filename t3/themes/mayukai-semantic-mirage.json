@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "id": "ovx-theme-a373f70a5d35",
   "name": "Mayukai Semantic Mirage",
   "appearance": "dark",
   "colors": {
@@ -64,5 +65,102 @@
     "terminalSelection": "oklch(0.378748 0.019951 266.027)",
     "terminalScrollbar": "oklch(0.379176 0.021569 267.46)",
     "terminalScrollbarHover": "oklch(0.510917 0.008 267.129)"
+  },
+  "collection": {
+    "id": "open-vsx:gulajavaministudio.mayukaithemevsc",
+    "label": "Mayukai Theme"
+  },
+  "syntax": {
+    "dark": {
+      "comment": {
+        "color": "#5c6773",
+        "font_style": "italic"
+      },
+      "string": {
+        "color": "#bae67e"
+      },
+      "string.escape": {
+        "color": "#95e6cb"
+      },
+      "string.regex": {
+        "color": "#95e6cb"
+      },
+      "number": {
+        "color": "#9dd2bb"
+      },
+      "boolean": {
+        "color": "#d4bfff"
+      },
+      "constant": {
+        "color": "#cbcebc"
+      },
+      "keyword": {
+        "color": "#ffa759"
+      },
+      "keyword.declaration": {
+        "color": "#ffa759",
+        "font_style": "italic"
+      },
+      "keyword.import": {
+        "color": "#ffa759"
+      },
+      "operator": {
+        "color": "#ff6188"
+      },
+      "function": {
+        "color": "#ffcc66"
+      },
+      "type": {
+        "color": "#ff8f40"
+      },
+      "variable": {
+        "color": "#cbcebc"
+      },
+      "variable.parameter": {
+        "color": "#d4bfff",
+        "font_style": "italic"
+      },
+      "variable.special": {
+        "color": "#ffa759",
+        "font_style": "italic"
+      },
+      "property": {
+        "color": "#cbcebc"
+      },
+      "tag": {
+        "color": "#fc4085"
+      },
+      "attribute": {
+        "color": "#ffcc66",
+        "font_style": "italic"
+      },
+      "namespace": {
+        "color": "#ffb454"
+      },
+      "title": {
+        "color": "#bae67e",
+        "font_weight": 700
+      },
+      "emphasis": {
+        "color": "#f28779",
+        "font_style": "italic"
+      },
+      "emphasis.strong": {
+        "color": "#f28779",
+        "font_weight": 700
+      },
+      "link_uri": {
+        "color": "#95e6cb"
+      },
+      "diff.plus": {
+        "color": "#a6cc70"
+      },
+      "diff.minus": {
+        "color": "#f27983"
+      },
+      "foreground": {
+        "color": "#cbcebc"
+      }
+    }
   }
 }

@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "id": "ovx-theme-ca1da197b50e",
   "name": "Kanagawa Wave",
   "appearance": "dark",
   "colors": {
@@ -64,5 +65,98 @@
     "terminalSelection": "oklch(0.314343 0.046714 257.435)",
     "terminalScrollbar": "oklch(0.331823 0.028068 284.768)",
     "terminalScrollbarHover": "oklch(0.543319 0.008 273.759)"
+  },
+  "collection": {
+    "id": "open-vsx:metaphore.kanagawa-vscode-color-theme",
+    "label": "Kanagawa Flavors"
+  },
+  "syntax": {
+    "dark": {
+      "comment": {
+        "color": "#727169"
+      },
+      "string": {
+        "color": "#98bb6c"
+      },
+      "string.escape": {
+        "color": "#7fb4ca"
+      },
+      "string.regex": {
+        "color": "#c0a36e"
+      },
+      "number": {
+        "color": "#d27e99"
+      },
+      "boolean": {
+        "color": "#ffa066"
+      },
+      "constant": {
+        "color": "#dcd7ba"
+      },
+      "keyword": {
+        "color": "#957fb8"
+      },
+      "keyword.declaration": {
+        "color": "#957fb8"
+      },
+      "keyword.import": {
+        "color": "#ffa066"
+      },
+      "operator": {
+        "color": "#e6c384"
+      },
+      "function": {
+        "color": "#7e9cd8"
+      },
+      "type": {
+        "color": "#7aa89f"
+      },
+      "variable": {
+        "color": "#dcd7ba"
+      },
+      "variable.parameter": {
+        "color": "#dcd7ba"
+      },
+      "variable.special": {
+        "color": "#ff5d62"
+      },
+      "property": {
+        "color": "#e6c384"
+      },
+      "punctuation": {
+        "color": "#9cabca"
+      },
+      "tag": {
+        "color": "#e6c384"
+      },
+      "attribute": {
+        "color": "#957fb8"
+      },
+      "namespace": {
+        "color": "#e6c384"
+      },
+      "title": {
+        "color": "#98bb6c"
+      },
+      "emphasis": {
+        "color": "#e46876",
+        "font_style": "italic"
+      },
+      "emphasis.strong": {
+        "font_weight": 700
+      },
+      "link_uri": {
+        "color": "#7fb4ca"
+      },
+      "diff.plus": {
+        "color": "#76946a"
+      },
+      "diff.minus": {
+        "color": "#c34043"
+      },
+      "foreground": {
+        "color": "#dcd7ba"
+      }
+    }
   }
 }

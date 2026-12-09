@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "id": "ovx-theme-862366a8bb10",
   "name": "Catppuccin Mocha",
   "appearance": "dark",
   "colors": {
@@ -64,5 +65,104 @@
     "terminalSelection": "oklch(0.476506 0.033994 278.643)",
     "terminalScrollbar": "oklch(0.365599 0.031065 279.782)",
     "terminalScrollbarHover": "oklch(0.542867 0.011009 296.516)"
+  },
+  "collection": {
+    "id": "open-vsx:catppuccin.catppuccin-vsc",
+    "label": "Catppuccin for VSCode"
+  },
+  "syntax": {
+    "dark": {
+      "comment": {
+        "color": "#9399b2",
+        "font_style": "italic"
+      },
+      "string": {
+        "color": "#a6e3a1"
+      },
+      "string.escape": {
+        "color": "#f5c2e7"
+      },
+      "string.regex": {
+        "color": "#a6e3a1"
+      },
+      "number": {
+        "color": "#fab387"
+      },
+      "boolean": {
+        "color": "#fab387"
+      },
+      "constant": {
+        "color": "#fab387"
+      },
+      "keyword": {
+        "color": "#cba6f7",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "keyword.declaration": {
+        "color": "#cba6f7",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "keyword.import": {
+        "color": "#cba6f7",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "operator": {
+        "color": "#94e2d5",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "function": {
+        "color": "#89b4fa",
+        "font_style": "italic"
+      },
+      "type": {
+        "color": "#f9e2af",
+        "font_style": "italic"
+      },
+      "variable": {
+        "color": "#cdd6f4"
+      },
+      "variable.parameter": {
+        "color": "#eba0ac",
+        "font_style": "italic"
+      },
+      "property": {
+        "color": "#f9e2af",
+        "font_style": "italic"
+      },
+      "punctuation": {
+        "color": "#9399b2",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "tag": {
+        "color": "#89b4fa",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "attribute": {
+        "color": "#f9e2af"
+      },
+      "namespace": {
+        "color": "#f9e2af"
+      },
+      "emphasis": {
+        "color": "#f38ba8",
+        "font_style": "italic"
+      },
+      "emphasis.strong": {
+        "color": "#f38ba8",
+        "font_weight": 700
+      },
+      "link_uri": {
+        "color": "#89b4fa"
+      },
+      "foreground": {
+        "color": "#cdd6f4"
+      }
+    }
   }
 }

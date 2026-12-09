@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "id": "ovx-theme-07e530a856db",
   "name": "Rosé Pine (no italics)",
   "appearance": "dark",
   "colors": {
@@ -64,5 +65,96 @@
     "terminalSelection": "oklch(0.305297 0.03582 290.994)",
     "terminalScrollbar": "oklch(0.305297 0.03582 290.994)",
     "terminalScrollbarHover": "oklch(0.513355 0.008 290.157)"
+  },
+  "collection": {
+    "id": "open-vsx:mvllow.rose-pine",
+    "label": "Rosé Pine"
+  },
+  "syntax": {
+    "dark": {
+      "comment": {
+        "color": "#6e6a86",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "string": {
+        "color": "#f6c177"
+      },
+      "string.escape": {
+        "color": "#31748f"
+      },
+      "string.regex": {
+        "color": "#f6c177"
+      },
+      "number": {
+        "color": "#ebbcba"
+      },
+      "boolean": {
+        "color": "#ebbcba"
+      },
+      "constant": {
+        "color": "#e0def4",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "keyword": {
+        "color": "#31748f"
+      },
+      "keyword.declaration": {
+        "color": "#31748f"
+      },
+      "keyword.import": {
+        "color": "#31748f"
+      },
+      "operator": {
+        "color": "#31748f"
+      },
+      "function": {
+        "color": "#ebbcba"
+      },
+      "type": {
+        "color": "#9ccfd8"
+      },
+      "variable": {
+        "color": "#e0def4",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "variable.parameter": {
+        "color": "#c4a7e7",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "variable.special": {
+        "color": "#e0def4",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "property": {
+        "color": "#e0def4",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "punctuation": {
+        "color": "#908caa"
+      },
+      "tag": {
+        "color": "#9ccfd8"
+      },
+      "attribute": {
+        "color": "#c4a7e7",
+        "font_style": "normal",
+        "font_weight": 400
+      },
+      "namespace": {
+        "color": "#9ccfd8"
+      },
+      "title": {
+        "font_weight": 700
+      },
+      "foreground": {
+        "color": "#e0def4"
+      }
+    }
   }
 }

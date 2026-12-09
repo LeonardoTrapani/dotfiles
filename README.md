@@ -61,14 +61,12 @@ Neovim installs [vim-herdr-navigation](https://github.com/paulbkim-dev/vim-herdr
 
 ## T3 Code themes
 
-`t3/themes` holds the themes imported in the T3 Code desktop app, as theme files T3 Code loads from `~/.t3/userdata/themes`. The light/dark pair picked in Settings is saved as one extra theme with both variants.
+`t3/themes` holds the themes imported in the T3 Code desktop app, in the format of Settings → Appearance → Export theme file, syntax colors included. `t3/selection.json` records the theme and the light/dark pair picked in Settings.
 
-```bash
-t3/export-themes.sh   # after importing themes in the app: save them here, then commit
-t3/install-themes.sh  # copy them into ~/.t3/userdata/themes (macos/setup.sh runs this)
-```
+- **Save:** after importing or changing themes in the app, run `t3/export-themes.sh` and commit.
+- **Restore:** in T3 Code, Settings → Appearance → Choose files, select every file in `t3/themes`, then pick the themes named in `t3/selection.json`: `theme` first, then `light` and `dark`.
 
-T3 Code ignores symlinked theme files, so they are copied rather than stowed. Theme files carry no syntax-highlighting colors: code blocks use T3 Code's default highlighting with these themes.
+The app keeps these themes in its own browser storage, not in a config file, so there is nothing to stow.
 
 ## Scripts
 

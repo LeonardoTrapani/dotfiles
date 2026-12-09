@@ -1,5 +1,6 @@
-// Convert the themes imported in the T3 Code desktop app into theme files
-// T3 Code loads from ~/.t3/userdata/themes.
+// Save the themes imported in the T3 Code desktop app as T3 Code theme
+// files, in the format of Settings → Appearance → "Export theme file", so
+// Settings can import them back with everything, syntax colors included.
 //
 // Usage: node export-themes.mjs <localStorage leveldb copy> <output dir>
 // CLASSIC_LEVEL_DIR must point at a directory with classic-level installed.
@@ -14,9 +15,7 @@ if (!dbPath || !outDir || !process.env.CLASSIC_LEVEL_DIR) {
 }
 const { ClassicLevel } = createRequire(join(process.env.CLASSIC_LEVEL_DIR, '/'))('classic-level');
 
-// T3 Code stops loading theme files past 32 of them.
-const MAX_THEME_FILES = 32;
-const KEYS = { themes: 't3code:themes:v1', halves: 't3code:theme-halves:v1' };
+const KEYS = { themes: 't3code:themes:v1', theme: 't3code:theme', halves: 't3code:theme-halves:v1' };
 
 // Chromium stores each localStorage entry as "_<origin>\0\1<key>"; the value
 // starts with 0 for UTF-16LE text or 1 for Latin-1 text.
@@ -45,19 +44,7 @@ function slug(text) {
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48)
-    .replace(/-+$/, '');
-}
-
-function themeFile(name, appearance, colors, variants) {
-  return {
-    version: 1,
-    name: name.slice(0, 48),
-    appearance,
-    colors,
-    ...(variants && Object.keys(variants).length > 0 ? { variants } : {}),
-  };
+    .replace(/^-+|-+$/g, '');
 }
 
 const stored = await readLocalStorage(dbPath);
@@ -66,41 +53,38 @@ if (!stored.themes) {
   process.exit(1);
 }
 
-const imported = JSON.parse(stored.themes);
+const themes = JSON.parse(stored.themes);
 const files = new Map();
-for (const theme of imported) {
-  const id = slug(theme.label);
-  if (!id || files.has(id)) {
-    console.error(`Skipping "${theme.label}": its file name ${id || '(empty)'} is taken.`);
-    continue;
-  }
-  files.set(id, themeFile(theme.label, theme.appearance, theme.colors, theme.variants));
-}
-
-// The light/dark pair picked in Settings becomes one theme with both variants.
-const halves = stored.halves ? JSON.parse(stored.halves) : {};
-// A half can be a theme of the other appearance that has a variant for it.
-const colorsFor = (theme, appearance) =>
-  theme?.appearance === appearance ? theme.colors : theme?.variants?.[appearance];
-const light = imported.find((theme) => theme.id === halves.light);
-const dark = imported.find((theme) => theme.id === halves.dark);
-const lightColors = colorsFor(light, 'light');
-const darkColors = colorsFor(dark, 'dark');
-if (lightColors && darkColors) {
-  const id = slug(`${light.label} ${dark.label}`);
-  files.set(id, themeFile(`${light.label} + ${dark.label}`, 'dark', darkColors, { light: lightColors }));
-}
-
-if (files.size > MAX_THEME_FILES) {
-  console.error(`${files.size} themes found; T3 Code loads at most ${MAX_THEME_FILES} theme files.`);
-  process.exit(1);
+for (const theme of themes) {
+  // Two themes with the same name keep apart by their unique id.
+  const name = files.has(slug(theme.label)) || !slug(theme.label) ? theme.id : slug(theme.label);
+  // Same fields and order as T3 Code's own theme export.
+  files.set(name, {
+    version: 1,
+    id: theme.id,
+    name: theme.label,
+    appearance: theme.appearance,
+    colors: theme.colors,
+    ...(theme.variants ? { variants: theme.variants } : {}),
+    ...(theme.collection ? { collection: theme.collection } : {}),
+    ...(theme.managed ? { managed: true } : {}),
+    ...(theme.css ? { css: theme.css } : {}),
+    ...(theme.syntax ? { syntax: theme.syntax } : {}),
+  });
 }
 
 mkdirSync(outDir, { recursive: true });
 for (const entry of readdirSync(outDir)) {
   if (entry.endsWith('.json')) rmSync(join(outDir, entry));
 }
-for (const [id, file] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
-  writeFileSync(join(outDir, `${id}.json`), `${JSON.stringify(file, null, 2)}\n`);
-  console.log(`${id}.json  ${file.name}`);
+for (const [name, file] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
+  writeFileSync(join(outDir, `${name}.json`), `${JSON.stringify(file, null, 2)}\n`);
 }
+console.log(`Saved ${files.size} themes to ${outDir}`);
+
+// The theme picked in Settings, to pick again after importing.
+const label = (id) => themes.find((theme) => theme.id === id)?.label ?? id ?? null;
+const halves = stored.halves ? JSON.parse(stored.halves) : {};
+const selection = { theme: label(stored.theme), light: label(halves.light), dark: label(halves.dark) };
+writeFileSync(join(outDir, '..', 'selection.json'), `${JSON.stringify(selection, null, 2)}\n`);
+console.log(`Selected: ${JSON.stringify(selection)}`);

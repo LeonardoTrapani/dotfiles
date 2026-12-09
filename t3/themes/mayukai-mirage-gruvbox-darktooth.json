@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "id": "ovx-theme-b85ddd67606e",
   "name": "Mayukai Mirage Gruvbox Darktooth",
   "appearance": "dark",
   "colors": {
@@ -64,5 +65,102 @@
     "terminalSelection": "oklch(0.410976 0.011527 51.866)",
     "terminalScrollbar": "oklch(0.547044 0.023274 74.471)",
     "terminalScrollbarHover": "oklch(0.576848 0.008 89.876)"
+  },
+  "collection": {
+    "id": "open-vsx:gulajavaministudio.mayukaithemevsc",
+    "label": "Mayukai Theme"
+  },
+  "syntax": {
+    "dark": {
+      "comment": {
+        "color": "#7c6f64",
+        "font_style": "italic"
+      },
+      "string": {
+        "color": "#b8bb26"
+      },
+      "string.escape": {
+        "color": "#8ec07c"
+      },
+      "string.regex": {
+        "color": "#8ec07c"
+      },
+      "number": {
+        "color": "#d3869b"
+      },
+      "boolean": {
+        "color": "#d3869b"
+      },
+      "constant": {
+        "color": "#d3869b"
+      },
+      "keyword": {
+        "color": "#fb4934"
+      },
+      "keyword.declaration": {
+        "color": "#fb4934",
+        "font_style": "italic"
+      },
+      "keyword.import": {
+        "color": "#fb4934"
+      },
+      "operator": {
+        "color": "#8ec07c"
+      },
+      "function": {
+        "color": "#fabd2f"
+      },
+      "type": {
+        "color": "#fe8019"
+      },
+      "variable": {
+        "color": "#ebdbb2"
+      },
+      "variable.parameter": {
+        "color": "#83a598",
+        "font_style": "italic"
+      },
+      "variable.special": {
+        "color": "#fabd2f",
+        "font_style": "italic"
+      },
+      "property": {
+        "color": "#ebdbb2"
+      },
+      "tag": {
+        "color": "#8ec07c"
+      },
+      "attribute": {
+        "color": "#fabd2f",
+        "font_style": "italic"
+      },
+      "namespace": {
+        "color": "#fb4934"
+      },
+      "title": {
+        "color": "#8ec07c",
+        "font_weight": 700
+      },
+      "emphasis": {
+        "color": "#d3869b",
+        "font_style": "italic"
+      },
+      "emphasis.strong": {
+        "color": "#d3869b",
+        "font_weight": 700
+      },
+      "link_uri": {
+        "color": "#8ec07c"
+      },
+      "diff.plus": {
+        "color": "#b8bb26"
+      },
+      "diff.minus": {
+        "color": "#fb4934"
+      },
+      "foreground": {
+        "color": "#ebdbb2"
+      }
+    }
   }
 }
