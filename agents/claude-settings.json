@@ -8,10 +8,6 @@
       "Bash(glab api -X DELETE:*)"
     ]
   },
-  "tui": "fullscreen",
-  "autoMemoryEnabled": false,
-  "skipDangerousModePermissionPrompt": true,
-  "theme": "dark",
   "hooks": {
     "SessionStart": [
       {
@@ -24,5 +20,9 @@
         ]
       }
     ]
-  }
+  },
+  "tui": "fullscreen",
+  "autoMemoryEnabled": false,
+  "skipDangerousModePermissionPrompt": true,
+  "theme": "dark"
 }

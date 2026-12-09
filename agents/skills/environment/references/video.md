@@ -6,6 +6,10 @@ its `psychopomp` and `explainer-motion` skills in `.agents/skills`. It needs a
 recent Rust toolchain, the GPU, FFmpeg with `libx264` and Bun. `cargo` lives in
 `~/.cargo/bin`, which agent shells may not have on `PATH`.
 
+Render on the Mac. `dev-vps` has no GPU: a CPU render of a few minutes of film
+takes over an hour. From `dev-vps`, hand the render to a thread on the Mac; when
+the Mac is unreachable, say so and wait for it rather than render on `dev-vps`.
+
 ## Narration
 
 Voice narration with ElevenLabs. Find the API key in 1Password: list the API
