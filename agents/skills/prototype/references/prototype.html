@@ -1,301 +1,144 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>
-/* PROTOTYPE DATA. Copy this file to scratch, Read it with limit 36, edit only this script, check the copy
-   with html_preview, then html_render it by path. Never read past this script.
-   DECISIONS    one section each, numbered in order from FIRST: a Today tile and one tile per variant, lettered a, b, c. Play
-                runs `task` in every tile in sync; a clicked tile opens large and plays alone.
-   variants     letter: {parts, path}. parts: words naming what the variant is made of, which view() reads as
-                has.<word>; Today gets has.today. A mix is one more variant listing parts of others. Without
-                variants the decision is a journey: one large tile playing `today`, like a PR video.
-   path, today  target ids in click order; `|` marks the still the tile rests on, else start. Clicks are counted.
-   start        the state every path begins from.
-   FIRST        the number of the first decision: the thread's next free number, so its count never restarts.
-   SIZE, PHONE  the app's desktop (16:9) and phone sizes in real px; tiles only scale down. Phone sets #stage.ph.
-   THEME        the codebase's shadcn tokens, its :root and .dark declarations; empty strings keep T3's.
-   view(s, has) the app's HTML for state s: only the screens the decisions touch, with the app's real labels and data;
-                Today as the current code behaves. The example below is a placeholder to replace whole.
-   k(id, patch, html, class, typed)  a click target merging patch into s, typing `typed` first; a falsy id is inert.
-   Kit          .side .org .nav | main .row .m | .inp .sel .chip .btn .on | .pop .sheet (inline position, width)
-                .scrim > .dlg | .it .f .ft. Use the repository's layout rules, not a page title or toast.
-   A path id with no target on screen logs a console error naming the tile and step. */
-const FIRST = 1, SIZE = [800, 450], PHONE = [390, 760];
-const THEME = { light: '', dark: '' };
-const DECISIONS = [
-  { name: 'Rename', task: 'Rename Project to Atlas', start: {},
-    today: 'menu | settings name save',
-    variants: { a: { parts: 'inline', path: 'title | save' }, b: { parts: 'menu', path: 'menu | rename save' } } }
-];
-function view(s, has) {
-  const name = s.name || 'Project', done = { name: 'Atlas', edit: 0, dlg: 0 };
-  const title = s.edit ? k('save', done, name, 'inp', 'Atlas') : has.inline ? k('title', { edit: 1 }, name) : name;
-  const menu = has.inline ? '' : k('menu', { menu: 1 }, '⋯', 'chip');
-  const item = has.menu ? k('rename', { menu: 0, edit: 1 }, 'Rename', 'it') : k('settings', { menu: 0, dlg: 1 }, 'Settings', 'it');
-  const pop = s.menu ? `<div class=pop style="right:16px;top:40px;width:140px">${item}<span class=it>Archive</span></div>` : '';
-  const dlg = s.dlg ? `<div class=scrim><div class=dlg><div class=f><span class=m>Name</span>${k('name', { draft: 1 }, s.draft ? 'Atlas' : name, 'inp', 'Atlas')}</div><div class=ft>${k('save', done, 'Save', 'btn')}</div></div></div>` : '';
-  return `<div class=side><span class=org><b>A</b>Acme</span><span class="nav on">Projects</span><span class=nav>Members</span></div><main><div class=row>${title}${menu}</div><div class=row><span class=m>Owner</span>You</div>${pop}</main>${dlg}`;
-}
+<!doctype html><html><head><meta charset="utf-8"><script>
+const I = {
+  Dots: `<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg>`,
+  Restart: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3"/></svg>`,
+};
+const ic = n => `<span class=ico>${I[n]}</span>`;
+const row = (icon, label, end = '', cls = '') => `<div class="row ${cls}">${icon}<span class=lbl>${label}</span>${end}</div>`;
+const btn = (cls, icon, label) => `<span class="btn ${cls}">${icon ? ic(icon) : ''}${label}</span>`;
+const code = lines => `<div class=code>${lines.map(l => `<div class="${{ '+': 'a', '-': 'd' }[l[0]] || ''}">${l.replace(/^[-+ ]/, '') || '&nbsp;'}</div>`).join('')}</div>`;
+const flow = (steps, marks = {}) => `<div class=flow>${steps.map((t, i) => `<div class="${marks[i] || ''}">${t}</div>`).join('<span>↓</span>')}</div>`;
+// The app's look, Dual's by default: for another repository replace these tokens with its theme's. An app sets its hue in --hue. The tokens sit on .crop so crops keep the look in either thread theme.
+const APP_CSS = `
+:where(:root){color-scheme:dark;--background:#0a0a0a;--foreground:#f4f4f4;--muted-foreground:#a6a6af;--border:#3c3c41;--primary:#f4f4f4;--primary-foreground:#000;--success:#5bd879;--warning:#ffd20a;--destructive:#ff817a;--radius:8px;--font-sans:system-ui,sans-serif;--font-mono:ui-monospace,monospace}
+body{color:var(--foreground);font:13px/1.4 var(--font-sans)}
+.crop{--hue:#86a6ef;--ink:#f4f4f4;--quiet:#a6a6af;--rule:#3c3c41;--surface:#1c1c1e;--control:#303035;background:#000;color:var(--ink);font:13px/1.45 var(--font-sans)}
+.crop .ico{display:inline-flex;width:16px;height:16px;flex:none}.crop .ico svg{width:16px;height:16px}.crop .m{color:var(--quiet)}.crop .sp{flex:1}.crop .lbl{flex:1;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.crop .row{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.crop .tb{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;white-space:nowrap}
+.crop .btn{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:7px;font-size:12.5px;font-weight:600;flex:none}.crop .iconly{width:28px;padding:0;justify-content:center}
+.crop .prim{background:var(--ink);color:#000}.crop .ghost{background:var(--control);color:var(--ink)}
+.crop .pop{margin:2px 12px 2px auto;width:120px;padding:6px 10px;border-radius:10px;background:var(--surface)}
+.crop .code{padding:8px 0;font:12px/1.6 var(--font-mono);white-space:pre-wrap}.crop .code>div{padding:0 12px}.crop .code .a{background:color-mix(in oklch,#5bd879 14%,transparent)}.crop .code .d{background:color-mix(in oklch,#ff817a 14%,transparent);text-decoration:line-through;color:var(--quiet)}
+.crop .flow{display:grid;gap:4px;padding:12px;justify-items:center}.crop .flow div{width:100%;border:1px solid var(--rule);border-radius:8px;padding:6px 10px;text-align:center}.crop .flow span{color:var(--quiet);line-height:1}`;
 </script>
-<!-- ENGINE -->
 <style>
-body{margin:0}
-#stage{--p-ring:var(--primary);--on:color-mix(in srgb,var(--foreground) 9%,transparent);display:grid;gap:22px;font:12px/1.35 var(--font-sans);color:var(--foreground);user-select:none}
-#stage *{box-sizing:border-box}
-button{all:unset;padding:0 8px;line-height:20px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;color:var(--muted-foreground)}
-button:hover,[aria-pressed=true]{color:var(--foreground)}[aria-pressed=true]{background:var(--on)}
-.p-top{display:flex;gap:4px}
-.p-hd{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin-bottom:4px;font-size:13px;line-height:22px}
-.p-name{font-weight:500}.p-task{color:var(--muted-foreground);margin-right:auto}
-.p-tl{display:flex;min-width:0;align-items:center;gap:2px}
-.p-beats{display:flex;min-width:0}
-.p-beats i{width:16px;min-width:6px;flex:0 1 16px;height:22px;padding:0 1px;display:grid;align-items:center;cursor:pointer}
-.p-beats span{height:3px;border-radius:2px;overflow:hidden;background:color-mix(in srgb,var(--foreground) 18%,transparent)}
-.p-beats span::after{content:'';display:block;width:0;height:3px;background:var(--foreground)}
-.p-beats .past span::after{width:100%}
-.p-beats .now span::after{animation:p-fill var(--beat) linear forwards}
-.paused .p-beats .now span::after{animation:none;width:100%;background:var(--primary)}
-.p-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(min(300px,100%),calc(50% - 4px)),1fr));gap:8px}
-.p-tile{min-width:0;cursor:zoom-in}
-.p-tile.fo .p-fr{border-color:var(--p-ring);outline:1px solid var(--p-ring)}
-.p-view{margin:0 auto 8px;cursor:zoom-out}
-.zm .p-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-.zm .p-grid :is(.p-parts,.p-cap,.p-n span){display:none}
-.solo .p-grid{grid-template-columns:1fr}.solo .p-tile{margin:auto;width:100%;cursor:pointer}.solo .p-th{display:none}
-.p-th{display:flex;align-items:center;gap:6px;height:24px;white-space:nowrap}
-.p-id{font:500 12px/16px var(--font-mono);padding:0 5px;border:1px solid var(--input);border-radius:5px}
-.p-parts,.p-n{color:var(--muted-foreground)}.p-n{margin-left:auto}
-.p-cap{position:absolute;left:8px;bottom:8px;z-index:10;padding:2px 8px;border-radius:99px;background:var(--foreground);color:var(--background)}.p-cap:empty{display:none}
-.done .p-n{color:var(--foreground)}
-.p-fr{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius)}
-.p-cam{position:absolute;top:0;transform-origin:0 0}
-.p-cur{position:absolute;left:0;top:0;width:13px;height:19px;transform-origin:0 0;scale:var(--k);opacity:0;z-index:9;pointer-events:none;transition:translate .46s cubic-bezier(.4,0,.2,1),opacity .2s}
-.p-rip{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:2px solid var(--primary);opacity:0;z-index:8;pointer-events:none}
-@keyframes p-fill{to{width:100%}}
-@keyframes p-pop{from{opacity:0;scale:.96}}
-@keyframes p-slide{from{translate:100% 0}}
-@keyframes p-fade{from{opacity:0}}
-.app{position:absolute;inset:0;display:flex;overflow:hidden;font:13px/1.4 var(--font-sans);background:var(--background);color:var(--foreground);
-  .side{background:var(--sidebar,var(--background));width:132px;flex:none;padding:8px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:1px}
-  .org{display:flex;gap:6px;align-items:center;padding:4px 6px;margin-bottom:6px;font-weight:500}
-  .org b{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;font-size:10px;background:var(--foreground);color:var(--background)}
-  .nav{padding:4px 8px;border-radius:6px;color:var(--muted-foreground)}
-  main{position:relative;flex:1;min-width:0;padding:12px 16px}
-  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px;padding:5px 4px;border-bottom:1px solid var(--border)}
-  .m{color:var(--muted-foreground)}
-  .sel,.inp{border:1px solid var(--input);border-radius:6px;padding:3px 8px}
-  .chip{border:1px solid var(--input);border-radius:99px;padding:1px 8px;font-size:11px;font-weight:400}
-  .btn{padding:4px 12px;border-radius:6px;background:var(--primary);color:var(--primary-foreground)}
-  .on{background:var(--on);color:var(--foreground)}
-  .pop,.dlg,.sheet{background:var(--popover);color:var(--popover-foreground);border:1px solid var(--input)}
-  .pop{position:absolute;z-index:4;padding:4px;border-radius:var(--radius);animation:p-pop .2s ease-out}
-  .sheet{position:absolute;z-index:4;top:0;right:0;bottom:0;padding:12px;border-width:0 0 0 1px;animation:p-slide .28s cubic-bezier(.2,.8,.2,1)}
-  .scrim{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:color-mix(in srgb,var(--background) 65%,transparent);animation:p-fade .2s}
-  .dlg{width:280px;padding:14px;border-radius:var(--radius);animation:p-pop .2s ease-out}
-  .it{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;border-radius:6px}
-  .f{display:grid;gap:4px;margin-bottom:10px}
-  .ft{display:flex;justify-content:flex-end;gap:10px}
-  .ring{outline:calc(2px*var(--k)) solid var(--p-ring);outline-offset:calc(1px*var(--k))}
-  .ring[data-y]::after{content:'';display:inline-block;width:1px;height:1em;margin-left:1px;vertical-align:-2px;background:currentColor}
-  [data-still]{animation:none}
+body{margin:0}*{box-sizing:border-box}[hidden]{display:none!important}
+.dec{margin-bottom:22px;--line:color-mix(in oklch,var(--foreground) 18%,var(--background))}
+.hd{display:flex;gap:8px;align-items:baseline;margin:0 4px 4px}.no{font:600 13px var(--font-mono);background:var(--foreground);color:var(--background);border-radius:6px;padding:1px 7px}
+.nm{font-size:15px;font-weight:600}
+.rl{grid-column:1/-1;position:sticky;left:4px;justify-self:start;font-size:13px;color:var(--muted-foreground);margin-bottom:6px}
+.vs{display:grid;grid-template-columns:repeat(var(--n),calc(var(--w) * var(--s,1) + 2px));justify-content:start;gap:0 14px;padding:2px 4px 0;overflow-x:auto;}.vs.drag{}
+.sb{overflow-x:auto;height:12px;margin-bottom:2px}.sb>div{height:1px}.sb:not(.need){visibility:hidden}
+:is(.sb,.vs)::-webkit-scrollbar{height:8px}:is(.sb,.vs)::-webkit-scrollbar-thumb{background:color-mix(in oklch,var(--foreground) 35%,transparent);border-radius:4px}:is(.sb,.vs)::-webkit-scrollbar-track{background:color-mix(in oklch,var(--foreground) 8%,transparent);border-radius:4px}
+.v{--k:color-mix(in oklch,var(--foreground) 22%,var(--background));min-width:0;display:grid;cursor:pointer;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);margin-bottom:10px;border:2px solid var(--k);border-radius:var(--radius);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media(hover:hover){.v[data-p]:hover{--k:color-mix(in oklch,var(--foreground) 50%,var(--background))}}
+.v.on{--k:var(--primary)!important;opacity:1}.v.on .vh{background:color-mix(in oklch,var(--primary) 34%,transparent)}.v.on .vh b{background:var(--primary);color:var(--primary-foreground)}
+.v.all{--k:var(--line);grid-column:1/-1;cursor:default;border:0;overflow:visible;}.v.all>*{position:sticky;left:4px;width:calc(var(--w) * var(--s,1) + 2px)}.v.all .vh{background:none;padding-left:0}.v.all .crop{border:1px solid var(--line);border-radius:var(--radius)}
+.vh{display:flex;gap:7px;align-items:start;padding:6px 8px;min-height:32px;font-size:13px;font-weight:600;line-height:20px;flex-wrap:wrap;background:color-mix(in oklch,var(--k) 22%,transparent)}.vh>span:first-of-type{flex:1 1 90px;min-width:0;overflow-wrap:anywhere}.vh b{flex:none}
+.vh b{font:600 13px/20px var(--font-mono);min-width:20px;text-align:center;border-radius:5px;padding:0 5px;background:color-mix(in oklch,var(--foreground) 18%,transparent)}.vh i{font-style:normal;font-weight:400;color:var(--muted-foreground)}
+.crop{align-self:start;position:relative;border-top:1px solid var(--k);overflow:hidden}.crop>div{min-width:var(--w);zoom:var(--s,1);pointer-events:none}
+.v[data-v=Today]{opacity:.5;border-style:dashed}.v[data-v=After]{--k:var(--success)}.v.sug{--k:var(--warning)}.crop .ctx{opacity:.38}
+.crop :is(.add,.chg,.del,.tap){outline:1px dashed;outline-offset:2px;border-radius:5px}.crop div:is(.add,.chg,.del){outline-offset:-2px}.crop .add{outline-color:color-mix(in oklch,var(--success) 60%,transparent)}.crop .chg{outline-color:color-mix(in oklch,var(--warning) 70%,transparent)}.crop .del{outline-color:color-mix(in oklch,var(--destructive) 60%,transparent);opacity:.55;text-decoration:line-through}.crop .tap{outline:1.5px dashed var(--primary)}
+.by{flex:none;width:20px;height:20px;border-radius:50%;color:#000;font:700 11px/20px var(--font-mono);text-align:center}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 4px 10px;font-size:13px;color:var(--muted-foreground)}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:16px;height:12px;border-radius:3px;border:2px solid;flex:none}.lg .m{border-width:1px;border-style:dashed;background:none}
+.ans{display:flex;gap:10px;align-items:center;cursor:pointer;border:2px solid var(--primary);border-radius:var(--radius);padding:8px 12px;background:color-mix(in oklch,var(--primary) 14%,transparent)}.ans code{flex:1;font:600 14px var(--font-mono);white-space:pre-wrap;min-width:0}.ans:not(.has){border-color:var(--line);background:none;cursor:default}.ans:not(.has) code{font-weight:400;color:var(--muted-foreground)}.ans svg{width:18px;height:18px;flex:none}.ans:not(.has) svg{display:none}
+</style></head><body><div id="out"></div><script>
+// Runs once the cards below are read.
+addEventListener('DOMContentLoaded', () => {
+document.head.insertAdjacentHTML('beforeend', `<style>${APP_CSS}</style>`);
+const P = {};
+// ?v=12b,13a keeps only those versions beside Today, and only their decisions.
+const PICK = new URLSearchParams(location.search).get('v')?.split(',');
+let next = FIRST;
+const SHOWN = DECISIONS.map(d => { const no = d.no ?? next++; return { w: 300, ...d, no, versions: Object.fromEntries(Object.entries(d.versions).filter(([k]) => !PICK || k == 'Today' || PICK.includes(no + k)).map(([k, v]) => [k, { label: '', ...v, crops: [v.crops].flat() }])) } })
+  .filter(d => !PICK || Object.keys(d.versions).some(k => k != 'Today'));
+const crop = (d, html) => `<div class=crop><div>${html}</div></div>`;
+const does = (r, k) => r.does ? `↓ ${typeof r.does == 'string' ? r.does : r.does[k]}` : '';
+// A card is one grid, columns being versions, so its rows scroll together and each row's labels, crops and notes line up.
+function card(d, no) {
+  const V = Object.entries(d.versions).sort(([a], [b]) => (a == 'Today') - (b == 'Today'), 0), rows = d.rows || [{}];
+  const select = k => 'After' in d.versions ? '' : ` data-p="${no} ${k}"`;
+  let g = 1; const take = n => (g += n) - n;
+  return `<section class=dec data-no=${no}><div class=hd><span class=no>${no}</span><span class=nm>${d.name}</span></div>
+    <div class=sb><div></div></div><div class=vs style="--w:${d.w}px;--n:${V.length}">` + rows.map((r, i) => {
+    const same = V.length > 1 && V.every(([, v]) => v.crops[i] == V[0][1].crops[i]), last = i == rows.length - 1, shared = typeof r.does == 'string' && r.does;
+    const head = shared ? `<div class=rl style="grid-row:${take(1)}">${does(r)}</div>` : '';
+    const on = k => P[no]?.includes(k), span = 2, at = take(span);
+    const chip = k => k == 'Today' || k == 'After' ? '' : `<b>${k}</b>`, cls = k => `v${on(k) ? ' on' : ''}${d.pick == k ? ' sug' : ''}`;
+    const note = ([k, v], c, row) => `<div class="${cls(k)}"${select(k)} data-v="${k}" style="grid-area:${row}/${c + 1}/span 2"><div class=vh>${chip(k)}<span>${v.label}</span></div></div>`;
+    const cell = ([k, v], c) => `<div class="${cls(k)}"${select(k)} data-v="${k}" style="grid-area:${at}/${c + 1}/span ${span}">
+      <div class=vh>${chip(k)}<span>${i == 0 ? v.label : ''}${!shared && r.does ? ` <i>${does(r, k)}</i>` : ''}</span>${i == 0 ? (v.by || []).map(m => `<span class=by style="background:${/^(Fable|Opus|Sonnet)/.test(m) ? '#d97757' : /^DeepSeek/.test(m) ? '#4d6bfe' : '#f4f4f4'}" title="${m}">${m[0]}</span>`).join('') : ''}</div>
+      ${crop(d, v.crops[i])}</div>`;
+    return head + (same ? `<div class="v all" style="grid-row:${at}/span 2"><div class=vh><i>Same in every version</i></div>${crop(d, V[0][1].crops[i])}</div>`
+      + (last ? V.map((e, c, _, row = g) => note(e, c, row)).join('') + (take(2), '') : '') : V.map(cell).join(''))
+  }).join('') + '</div></section>';
 }
-#stage.ph .app{flex-direction:column}
-#stage.ph .side{width:auto;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--border)}
-#stage.ph .org{margin:0 auto 0 0}
-#stage.ph .p-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
-@media (max-width:599px){.p-parts{display:none}}
-@media (prefers-reduced-motion:reduce){.p-cur{transition:none}.app *{animation:none!important}}
-</style></head><body><div id="stage"></div><script>
-let [AW, AH] = SIZE, dark;
-const BEAT = 900, HOLD = 2400, PRESS = 520, OVERLAYS = '.pop,.dlg,.sheet,.scrim';
-const CURSOR = '<svg class="p-cur" viewBox="0 0 13 19"><path d="M1 1v14.2l3.7-3.5 2.5 5.9 2.3-1-2.5-5.8H12z" fill="var(--foreground)" stroke="var(--background)" stroke-width="1.2" stroke-linejoin="round"/></svg>';
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-const words = (s) => s.trim().split(/\s+/).filter(Boolean);
-const text = (e) => e.textContent.replace(/\s+/g, ' ').trim();
-const node = (html) => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstChild; };
-const stage = document.getElementById('stage');
-stage.style.setProperty('--beat', BEAT + 'ms');
-// T3's mode, read from the frame's background.
-{ const p = document.body.appendChild(document.createElement('i')), c = document.createElement('canvas').getContext('2d');
-  p.style.color = 'var(--background)'; c.fillStyle = getComputedStyle(p).color; c.fillRect(0, 0, 1, 1); p.remove();
-  const [r, g, b] = c.getImageData(0, 0, 1, 1).data; dark = r + g + b < 384; }
-const themeCss = document.head.appendChild(document.createElement('style'));
-const theme = () => { themeCss.textContent = `.app{${THEME[dark ? 'dark' : 'light']}}`; };
-theme();
-
-function k(id, patch, html, cls = '', typed) {
-  const target = id ? ` data-t="${id}" data-p="${esc(JSON.stringify(patch || {}))}"${typed ? ` data-y="${esc(typed)}"` : ''}` : '';
-  return `<span class="${cls}"${target}>${html}</span>`;
+const COPY = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>`;
+const DONE = `<svg viewBox="0 0 16 16" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>`;
+// The key names only what the page uses.
+function legend() { const has = q => SHOWN.some(d => Object.values(d.versions).some(v => v.crops.some(c => new RegExp(`\\b${q.slice(1)}\\b`).test(c)))), V = k => SHOWN.some(d => k in d.versions);
+  const key = [[V('After'), '<i style="border-color:var(--success);background:color-mix(in oklch,var(--success) 22%,transparent)"></i>after'], [V('Today'), '<i style="border-style:dashed;opacity:.5"></i>today'],
+    [SHOWN.some(d => d.pick), '<i style="border-color:var(--warning);background:color-mix(in oklch,var(--warning) 22%,transparent)"></i>my pick'], [!PICK, '<i style="border-color:var(--primary);background:color-mix(in oklch,var(--primary) 34%,transparent)"></i>your pick'],
+    [has('.add'), '<i class=m style="border-color:var(--success)"></i>added'], [has('.chg'), '<i class=m style="border-color:var(--warning)"></i>changed'], [has('.del'), '<i class=m style="border-color:var(--destructive)"></i>removed'], [has('.tap'), '<i class=m style="border-color:var(--primary)"></i>tapped']];
+  return `<div class=lg>${key.filter(([on]) => on).map(([, h]) => `<span>${h}</span>`).join('')}</div>` }
+// Rules the page can check itself show as warnings in html_preview's console.
+for (const d of SHOWN) { const V = Object.entries(d.versions), w = m => console.warn(`${d.no}: ${m}`);
+  if (V.filter(([k]) => k != 'Today').length > 3) w('more than three versions: drop the near-copies');
+  if (!d.pick && !('After' in d.versions)) w('no pick: every card carries your recommendation');
+  for (const [k, v] of V) { if (v.label?.length > 60) w(`${k}'s label is ${v.label.length} characters: draw it instead`);
+    if (k != 'Today' && V.length > 1 && !v.crops.every(c => c.startsWith('<img')) && !v.crops.some(c => /\b(add|chg|del|tap)\b|<div class="[ad]">/.test(c))) w(`${k} marks no difference`) } }
+// Several picks ask for a new version between them.
+const $ans = () => Object.keys(P).map(n => `${n}. ${P[n].length > 1 ? `between ${P[n].slice(0, -1).join(', ')} and ${P[n].at(-1)}` : P[n][0]}`).join('\n');
+function draw() {
+  out.innerHTML = SHOWN.map(d => card(d, d.no)).join('')
+    + legend() + `<div class=ans${PICK ? ' hidden' : ''}><code></code>${COPY}</div>`;
 }
-
-// Replays one path against view(): the state before each step, and each step's label.
-function trace(name, ids, start, has) {
-  const S = [start], T = [], box = document.createElement('div');
-  for (const id of ids) {
-    box.innerHTML = view(S[S.length - 1], has);
-    const e = box.querySelector(`[data-t="${id}"]`);
-    if (!e) { console.error(`${name}: no target "${id}" on screen after ${T.length} steps`); break; }
-    const typed = e.dataset.y;
-    T.push({ id, typed, label: typed ? `Type “${typed}”` : ([...e.childNodes].map(text).find((x) => x.length > 1) || text(e)).slice(0, 32) });
-    S.push({ ...S[S.length - 1], ...JSON.parse(e.dataset.p) });
-  }
-  return { S, T, len: T.length };
-}
-
-const later = (sec, ms, fn) => { const gen = sec.gen; setTimeout(() => gen == sec.gen && fn(), ms); };
-const all = (sec) => (sec.view ? [...sec.tiles, sec.view] : sec.tiles);
-const live = (sec) => (sec.view ? [sec.view] : sec.tiles);
-const last = (sec) => Math.max(...live(sec).map((t) => t.len));
-
-function paint(t, i, still) {
-  if (t.i !== i || still) {
-    const old = new Set([...t.app.querySelectorAll(OVERLAYS)].map((e) => e.className));
-    t.app.innerHTML = view(t.S[i], t.has);
-    for (const e of t.app.querySelectorAll(OVERLAYS)) if (still || old.has(e.className)) e.dataset.still = '';
-    t.i = i;
-  }
-  t.el.classList.toggle('done', i >= t.len);
-}
-
-function spot(t, step) {
-  const e = step && t.app.querySelector(`[data-t="${step.id}"]`);
-  if (!e) return null;
-  let x = 0, y = 0;
-  for (let n = e; n && n != t.app; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
-  return { e, x: x + Math.min(e.offsetWidth / 2, 60), y: y + e.offsetHeight * 0.6 };
-}
-
-// Tiles fit their column at real scale or below; on a phone, a tile too small to read plays at full size and follows
-// the cursor, except the row under an open tile.
-function fit(sec) {
-  for (const t of all(sec)) {
-    if (t == sec.view || sec.solo) t.el.style.maxWidth = AW + 2 + 'px';
-    t.w = t.fr.clientWidth;
-    t.follow = (!sec.view || t == sec.view) && innerWidth < 600 && t.w / AW < 0.8;
-    t.z = t.follow ? 1 : Math.min(1, t.w / AW);
-    t.k = Math.min(1 / t.z, 2.2);
-    Object.assign(t.cam.style, { width: AW + 'px', height: AH + 'px', left: t.follow ? 0 : (t.w - AW * t.z) / 2 + 'px', scale: t.z });
-    t.cam.style.setProperty('--k', t.k);
-    t.fr.style.height = AH * t.z + 2 + 'px';
-    pan(t, t.fx);
-  }
-}
-
-function pan(t, x) {
-  t.fx = x;
-  t.cam.style.translate = t.follow && x != null ? `${Math.max(t.w - AW, Math.min(0, t.w / 2 - x))}px 0` : '0 0';
-}
-
-function bar(sec) {
-  const now = sec.b == null ? -1 : Math.min(sec.b, sec.max);
-  [...sec.beats.children].forEach((e, j) => { e.className = j < now ? 'past' : j == now ? 'now' : ''; });
-  sec.el.classList.toggle('paused', !sec.playing);
-  sec.pp.textContent = sec.playing ? 'Pause' : sec.b == null ? 'Play' : 'Replay';
-}
-
-// At rest: every tile on its still, or a live one on beat b after a pause or seek, with the next target ringed.
-function pose(sec) {
-  const on = live(sec);
-  for (const t of all(sec)) {
-    paint(t, sec.b == null || !on.includes(t) ? t.still : Math.min(sec.b, t.len), true);
-    const p = spot(t, t.T[t.i]);
-    if (p) { p.e.classList.add('ring'); pan(t, p.x); }
-    t.cap.textContent = '';
-    t.cur.style.opacity = 0;
-  }
-  bar(sec);
-}
-
-function aim(sec, t) {
-  const step = t.T[t.i], p = spot(t, step);
-  t.cap.textContent = p ? step.label : '';
-  t.cur.style.opacity = p ? 1 : 0;
-  if (!p) return;
-  pan(t, p.x);
-  t.cur.style.translate = t.rip.style.translate = `${p.x}px ${p.y}px`;
-  later(sec, PRESS, () => {
-    p.e.classList.add('ring');
-    t.cur.animate([{ scale: t.k * 0.8 }, { scale: t.k }], 240);
-    t.rip.animate([{ scale: t.k * 0.2, opacity: 1 }, { scale: t.k, opacity: 0 }], { duration: 460, easing: 'ease-out' });
-    if (!step.typed) return;
-    p.e.textContent = '';
-    [...step.typed].forEach((_, j) => later(sec, 70 + j * 110, () => { p.e.textContent = step.typed.slice(0, j + 1); }));
-  });
-}
-
-function beat(sec) {
-  sec.gen++;
-  for (const t of live(sec)) { paint(t, Math.min(sec.b, t.len)); aim(sec, t); }
-  const end = sec.b >= last(sec);
-  if (end) sec.playing = false;
-  bar(sec);
-  later(sec, end ? HOLD : BEAT, () => { if (end) return pose(sec); sec.b++; beat(sec); });
-}
-
-function play(sec) {
-  sec.playing = true;
-  if (sec.b == null || sec.b >= last(sec)) sec.b = 0;
-  beat(sec);
-}
-
-function pause(sec) {
-  sec.playing = false;
-  sec.gen++;
-  pose(sec);
-}
-
-function mount(t, cls) {
-  const clicks = t.T.filter((s) => !s.typed).length;
-  t.el = node(`<div class="p-tile ${cls}"><div class="p-th"><span class="p-id">${t.id}</span><span class="p-parts">${words(t.parts).join(' + ')}</span><span class="p-n">${clicks}<span> click${clicks == 1 ? '' : 's'}</span></span></div><div class="p-fr"><div class="p-cam"><div class="app"></div>${CURSOR}<i class="p-rip"></i></div><span class="p-cap"></span></div></div>`);
-  for (const key of ['app', 'cam', 'fr', 'cap', 'cur', 'rip']) t[key] = t.el.querySelector(key == 'app' ? '.app' : '.p-' + key);
-  t.cur.style.translate = `${AW * 0.6}px ${AH * 0.85}px`;
-  return t;
-}
-
-// Opens a tile large above the row, where every tile keeps its place and the open one is outlined; it plays alone
-// after a short delay. Clicking it, large or in the row, closes it.
-function open(sec, t) {
-  sec.view?.el.remove();
-  sec.fo = sec.fo == t ? null : t;
-  sec.view = sec.fo && mount({ ...t, i: -1, fx: null }, 'p-view');
-  if (sec.view) sec.grid.before(sec.view.el);
-  sec.el.classList.toggle('zm', !!sec.fo);
-  for (const x of sec.tiles) x.el.classList.toggle('fo', x == sec.fo);
-  fit(sec);
-  sec.b = null; pause(sec);
-  if (sec.fo) later(sec, 700, () => play(sec));
-}
-
-const secs = DECISIONS.map((d, si) => {
-  const solo = !d.variants;
-  const tiles = [['Today', '', d.today], ...Object.entries(d.variants || {}).map(([id, v]) => [id, v.parts, v.path])].map(([id, parts, path], ti) => {
-    const tokens = words(path), has = Object.fromEntries(words(parts).map((p) => [p, true]));
-    if (!ti) has.today = true;
-    const t = { id, parts, has, ...trace(id, tokens.filter((x) => x != '|'), d.start, has) };
-    t.still = Math.min(Math.max(tokens.indexOf('|'), 0), t.len);
-    return mount(t, '');
-  });
-  const max = Math.max(...tiles.map((t) => t.len));
-  const el = node(`<section class="paused${solo ? ' solo' : ''}"><div class="p-hd"><span class="p-id">${si + FIRST}</span><span class="p-name">${d.name}</span><span class="p-task">${d.task}</span><span class="p-tl"><button></button><span class="p-beats">${'<i><span></span></i>'.repeat(max + 1)}</span></span></div><div class="p-grid"></div></section>`);
-  const sec = { el, tiles, max, b: null, gen: 0, playing: false, fo: null, solo, grid: el.querySelector('.p-grid'), beats: el.querySelector('.p-beats'), pp: el.querySelector('button') };
-  for (const t of tiles) sec.grid.append(t.el);
-  el.addEventListener('click', (e) => {
-    const b = e.target.closest('.p-beats i'), tile = e.target.closest('.p-tile');
-    if (e.target == sec.pp || (solo && tile)) sec.playing ? pause(sec) : play(sec);
-    else if (b) { sec.b = [...sec.beats.children].indexOf(b); pause(sec); }
-    else if (tile) open(sec, tiles.find((t) => t.el == tile) || sec.fo);
-  });
-  stage.append(el);
-  fit(sec);
-  pose(sec);
-  return sec;
-});
-addEventListener('resize', () => secs.forEach(fit));
-
-const tbar = node(`<div class="p-top"><button>Phone</button>${THEME.dark ? '<button>Dark</button>' : ''}</div>`);
-const [phone, darkBtn] = tbar.children;
-const sync = () => { phone.ariaPressed = stage.classList.contains('ph'); if (darkBtn) darkBtn.ariaPressed = dark; };
-tbar.addEventListener('click', (e) => {
-  if (e.target == darkBtn) { dark = !dark; theme(); }
-  if (e.target == phone) { [AW, AH] = stage.classList.toggle('ph') ? PHONE : SIZE; for (const sec of secs) { fit(sec); pose(sec); } }
-  sync();
-});
-stage.prepend(tbar); sync();
+document.body.oncontextmenu = e => e.target.closest('[data-v]') && e.preventDefault();
+document.body.onclick = e => {
+  const v = e.target.closest('[data-p]'); if (v) { const [n, k] = v.dataset.p.split(' '), p = P[n] || [];
+    P[n] = p.includes(k) ? p.filter(x => x != k) : [...p, k].sort((a, b) => (a == 'Today' ? -1 : b == 'Today' ? 1 : a < b ? -1 : 1)); if (!P[n].length) delete P[n]; return mark() }
+  const c = e.target.closest('.ans'); if (c && $ans()) copy(c) };
+// The thread's frame may refuse the Clipboard API, so fall back to a selected textarea, then to selecting the answer.
+async function copy(c) { try { await navigator.clipboard.writeText($ans()) } catch { const t = document.createElement('textarea'); t.value = $ans(); document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove();
+  if (!ok) { getSelection().selectAllChildren(document.querySelector('.ans code')); return } } c.querySelector('svg').outerHTML = DONE }
+// The bar above each card follows it and scrolls it, so a card taller than the screen can be scrolled from its top and its bottom.
+function edges() { for (const r of document.querySelectorAll('.vs')) { const b = r.previousElementSibling; b.firstChild.style.width = r.scrollWidth + 'px'; b.classList.toggle('need', r.scrollWidth > r.clientWidth + 2); if (Math.abs(b.scrollLeft - r.scrollLeft) > 1) b.scrollLeft = r.scrollLeft } }
+// A card comes to rest with a version at its left edge, except while the bar above drags it.
+document.addEventListener('scroll', e => { const t = e.target, v = t.nextElementSibling; if (t.classList?.contains('vs')) edges();
+  else if (t.classList?.contains('sb') && Math.abs(v.scrollLeft - t.scrollLeft) > 1) { v.classList.add('drag'); v.scrollLeft = t.scrollLeft; clearTimeout(v.rest); v.rest = setTimeout(() => v.classList.remove('drag'), 250) } }, true);
+// Two versions always show whole, side by side: crops shrink to half the page's width, less a sliver of the third, and to the height in view,
+// never below 0.3; pinch to zoom. The thread's frame is taller than what shows of it, so there the height in view is judged from the screen.
+function fit() { const W = out.clientWidth - 8, H = 400;
+  for (const v of document.querySelectorAll('.vs')) { const tall = q => Math.max(...[...v.querySelectorAll(q)].map(c => c.offsetHeight)), set = s => v.style.setProperty('--s', Math.max(.3, Math.min(1, s)));
+    set(1); const h = tall('.crop'), s = ((W - (v.style.getPropertyValue('--n') > 2 ? 48 : 14)) / 2 - 2) / parseFloat(v.style.getPropertyValue('--w'));
+    set(s); set(Math.min(s, (H - tall('.vh')) / h)) }
+  edges() }
+new ResizeObserver(fit).observe(out); addEventListener('resize', fit);
+// Picking only flips classes and the answer, so nothing redraws or scrolls.
+function mark() { for (const c of document.querySelectorAll('[data-p]')) { const [n, k] = c.dataset.p.split(' '); c.classList.toggle('on', !!P[n]?.includes(k)) }
+  const a = document.querySelector('.ans'); a.classList.toggle('has', !!$ans()); a.querySelector('code').textContent = $ans() || 'Tap a version to pick it'; a.querySelector('svg').outerHTML = COPY }
+draw(); mark();
+// T3 sizes the frame to what it reports, so the page never scrolls inside the thread whatever fonts the user's screen wraps with.
+new ResizeObserver(() => parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/size-changed', params: { height: Math.ceil(document.body.getBoundingClientRect().bottom + scrollY + 8) } }, '*')).observe(document.body);
+})
+</script>
+<!-- CARDS -->
+<script>
+/* CARDS. Copy this file to the scratchpad once per thread, read and edit only this script (and APP_CSS's tokens outside Dual). Each open question is a card, carried over whole.
+   {name, versions, pick, w = 300, rows, no}: pick, your recommendation, shows amber; no keeps a carried-over card's number.
+   versions {a, b…, Today} or {After, Today}: {crops, label, by}. Today: a screenshot img of the running app, fault marked. label: only what crops can't show. by: advisors who picked it, ['Fable', 'Codex'].
+   crops    html, or one per row; drawn w px wide in the app's look with real data. Classes: ctx dims context; add, chg, del, tap mark the difference. Code lines start + or -.
+   rows     a flow: [{does: ''}, {does: 'tap Rename'}]; does may be {Today, a} when it differs.
+   Kit      ic(name) · row(icon, label, end, cls) · btn(cls, icon, label) · code(lines) · flow(steps, {index: cls}). Classes: row tb btn prim ghost iconly pop m sp lbl.
+   html_preview's console lists each rule a card breaks; ?v=1a,2b keeps only those versions, for a handoff image. The card below is a placeholder to replace whole. */
+const FIRST = 1;
+const DECISIONS = [{
+  name: 'Rename a project', pick: 'a',
+  versions: {
+    Today: { label: 'menu, Settings, dialog', crops: `<div class=tb><span class=lbl>Atlas</span><span class="btn ghost iconly tap">${ic('Dots')}</span></div><div class=pop><div class=m>Settings</div><div class=m>Archive</div></div>${row('', 'Owner', '<span class=m>Leo</span>', 'ctx')}` },
+    a: { label: 'Edit the title in place', by: ['Fable'], crops: `<div class=tb><span class="lbl add">Atlas|</span><span class="btn prim">Save</span></div>${row('', 'Owner', '<span class=m>Leo</span>', 'ctx')}` },
+    b: { label: 'Rename in the menu', crops: `<div class=tb><span class=lbl>Atlas</span><span class="btn ghost iconly">${ic('Dots')}</span></div><div class=pop><div class=chg>Rename</div><div class=m>Archive</div></div>${row('', 'Owner', '<span class=m>Leo</span>', 'ctx')}` },
+  },
+}];
 </script></body></html>
