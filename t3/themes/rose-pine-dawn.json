@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "id": "ovx-theme-946d38c580d1",
   "name": "Rosé Pine Dawn",
   "appearance": "light",
   "colors": {
@@ -64,5 +65,89 @@
     "terminalSelection": "oklch(0.954619 0.008593 67.723)",
     "terminalScrollbar": "oklch(0.954619 0.008593 67.723)",
     "terminalScrollbarHover": "oklch(0.749872 0.008 71.9)"
+  },
+  "collection": {
+    "id": "open-vsx:mvllow.rose-pine",
+    "label": "Rosé Pine"
+  },
+  "syntax": {
+    "light": {
+      "comment": {
+        "color": "#9893a5",
+        "font_style": "italic"
+      },
+      "string": {
+        "color": "#ea9d34"
+      },
+      "string.escape": {
+        "color": "#286983"
+      },
+      "string.regex": {
+        "color": "#ea9d34"
+      },
+      "number": {
+        "color": "#d7827e"
+      },
+      "boolean": {
+        "color": "#d7827e"
+      },
+      "constant": {
+        "color": "#575279",
+        "font_style": "italic"
+      },
+      "keyword": {
+        "color": "#286983"
+      },
+      "keyword.declaration": {
+        "color": "#286983"
+      },
+      "keyword.import": {
+        "color": "#286983"
+      },
+      "operator": {
+        "color": "#286983"
+      },
+      "function": {
+        "color": "#d7827e"
+      },
+      "type": {
+        "color": "#56949f"
+      },
+      "variable": {
+        "color": "#575279",
+        "font_style": "italic"
+      },
+      "variable.parameter": {
+        "color": "#907aa9",
+        "font_style": "italic"
+      },
+      "variable.special": {
+        "color": "#575279",
+        "font_style": "italic"
+      },
+      "property": {
+        "color": "#575279",
+        "font_style": "italic"
+      },
+      "punctuation": {
+        "color": "#797593"
+      },
+      "tag": {
+        "color": "#56949f"
+      },
+      "attribute": {
+        "color": "#907aa9",
+        "font_style": "italic"
+      },
+      "namespace": {
+        "color": "#56949f"
+      },
+      "title": {
+        "font_weight": 700
+      },
+      "foreground": {
+        "color": "#575279"
+      }
+    }
   }
 }

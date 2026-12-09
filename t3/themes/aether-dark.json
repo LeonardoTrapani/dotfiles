@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "id": "ovx-theme-b26dffaf4a40",
   "name": "Aether Dark",
   "appearance": "dark",
   "colors": {
@@ -64,5 +65,99 @@
     "terminalSelection": "oklch(0.312348 0.066365 257.52)",
     "terminalScrollbar": "oklch(0.324354 0.019096 264.262)",
     "terminalScrollbarHover": "oklch(0.521663 0.008 232.034)"
+  },
+  "collection": {
+    "id": "open-vsx:sbetav.aether-dark-theme",
+    "label": "Aether Dark"
+  },
+  "syntax": {
+    "dark": {
+      "comment": {
+        "color": "#647182",
+        "font_style": "italic"
+      },
+      "string": {
+        "color": "#c0ec66"
+      },
+      "string.escape": {
+        "color": "#95e6cb"
+      },
+      "string.regex": {
+        "color": "#95e6cb"
+      },
+      "number": {
+        "color": "#d2a6ff"
+      },
+      "boolean": {
+        "color": "#d2a6ff"
+      },
+      "constant": {
+        "color": "#bfbdb6"
+      },
+      "keyword": {
+        "color": "#ff9b4d"
+      },
+      "keyword.declaration": {
+        "color": "#ff9b4d"
+      },
+      "keyword.import": {
+        "color": "#ff9b4d"
+      },
+      "operator": {
+        "color": "#f29668"
+      },
+      "function": {
+        "color": "#ffc15d"
+      },
+      "type": {
+        "color": "#66c9ff"
+      },
+      "variable": {
+        "color": "#bfbdb6"
+      },
+      "variable.parameter": {
+        "color": "#d2a6ff"
+      },
+      "variable.special": {
+        "color": "#39bae6",
+        "font_style": "italic"
+      },
+      "property": {
+        "color": "#bfbdb6"
+      },
+      "tag": {
+        "color": "#39bae6"
+      },
+      "attribute": {
+        "color": "#ffc15d"
+      },
+      "namespace": {
+        "color": "#66c9ff"
+      },
+      "title": {
+        "color": "#aad94c",
+        "font_weight": 700
+      },
+      "emphasis": {
+        "color": "#f07178",
+        "font_style": "italic"
+      },
+      "emphasis.strong": {
+        "color": "#f07178",
+        "font_weight": 700
+      },
+      "link_uri": {
+        "color": "#39bae6"
+      },
+      "diff.plus": {
+        "color": "#70bf56"
+      },
+      "diff.minus": {
+        "color": "#f26d78"
+      },
+      "foreground": {
+        "color": "#bfbdb6"
+      }
+    }
   }
 }
