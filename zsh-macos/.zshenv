@@ -25,3 +25,6 @@ user_paths=(
 
 typeset -U path
 path=(${^user_paths}(N-/) $path)
+
+# Local machine secrets (not tracked in dotfiles).
+[[ -f "$HOME/.zshenv.local" ]] && source "$HOME/.zshenv.local"
