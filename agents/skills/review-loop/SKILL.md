@@ -1,17 +1,14 @@
 ---
 name: review-loop
-description: Use when the user says "review loop" or "sol loop", and from ownership before the first push.
+description: Use when the user says "review loop", and from ownership before the first push.
 ---
 
 # review-loop
 
-This is a workflow for making your code changes more correct before (or
-sometimes after) filing a pull request. tl;dr - have a model from another
-provider review your code in a loop: the latest Claude Opus when GPT Astra wrote
-it, the latest GPT Astra when Claude wrote it.
+Have a reviewer from a different vendor check the change before the first
+push. The orchestrator verifies the final result.
 
-Make the most minimal possible changes to appease the reviewer. Be careful
-of scope creep and don't be scared to push back.
+Verify findings yourself. Keep fixes small and push back on scope creep.
 
 ## Budget
 
@@ -22,7 +19,7 @@ of scope creep and don't be scared to push back.
   the user asks.
 - Stop early if a round returns only nits. Declined nits and comment,
   doc, or format-only fixes need no new round.
-- One reviewer only. The reviewer must not start subagents or reviewers.
+- One reviewer at a time. The reviewer must not start subagents or reviewers.
 - Keep a ledger: id, severity, outcome, usage if returned. Never guess it.
 
 ## 1. Scope
@@ -46,14 +43,15 @@ missing or pre-failing checks in the brief.
 
 ## 2. Start the reviewer
 
-The reviewer comes from a different provider than the author of the change.
-In T3, call `orchestrator_capabilities` and pick, unless the user named a
-model:
+Choose by the writer of the change, even when another model integrates it.
+Use high effort. In T3, resolve the model with `orchestrator_capabilities`.
 
-- Written by an OpenAI model (Astra, Sol): the latest Claude Opus on
-  `claudeAgent` (claude-a), at high effort.
-- Written by a Claude model: the latest GPT Astra on `codex`, at high effort.
-  If Codex reports a usage limit, the latest Gemini Neon on `antigravity`.
+- Claude Opus 5.5 wrote it → Gemini 4 Neon on Antigravity reviews.
+- Gemini 4 Neon or the Astra main thread wrote it → Claude Opus 5.5 reviews.
+
+Use `claude-a` (Claude Datapizza) for Opus, switching to `claude-b` only at
+the five-hour or weekly limit. Never delegate to OpenAI or Codex. For mixed
+authorship, review each vendor's work separately with its assigned reviewer.
 
 Do not hardcode an ID. Record provider, model, and effort
 only if exposed. Use `delegate_task` every round (`role: "review"`,
@@ -64,11 +62,10 @@ only if exposed. Use `delegate_task` every round (`role: "review"`,
 If T3 tools are not listed, try one direct capability call. Outside T3, use
 a native subagent running that model and keep its ID. In Claude Code, use a
 custom subagent only if it is set up to run it. If no route runs a reviewer
-from another provider, report the blocker. Do
-not substitute a model.
+from the assigned vendor, report the blocker. Do not substitute a model.
 
 Do not edit scoped files while review runs. Wait for the notice. Do not
-poll or start a second reviewer. Timeout, error, or no reply is not
+poll or start another reviewer concurrently. Timeout, error, or no reply is not
 approval. On failure, cancel, verify stop, restart with the ledger.
 
 Round 1 brief (T3 children get no history):

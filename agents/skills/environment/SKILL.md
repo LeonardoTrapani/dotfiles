@@ -19,7 +19,7 @@ Check what you already have before asking.
 - **AWS** `aws`: profiles `dualos-dev`, `dualos-prod`, `datapizza-prod`. Expired token: `aws sso login --sso-session datapizza --use-device-code --no-browser`, then give the user the link.
 - **1Password** `op`: read a secret in the same command that uses it. On `dev-vps` it sees only shared vaults, never Personal.
 - **Anything else**: search the **Executor** MCP. A secret the user must type: `request_secret`.
-- **Mac only**: a dashboard behind the user's login goes to a Codex subagent with computer use on Chrome, read-only unless asked. Videos and voice-overs: read [references/video.md](references/video.md) first.
+- **Mac only**: open dashboards behind the user's login yourself in Chrome from the main thread. Stay read-only unless asked. Report missing computer access. Videos and voice-overs: read [references/video.md](references/video.md) first.
 
 ## Previews
 

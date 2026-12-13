@@ -15,15 +15,13 @@ Two outputs: a release message colleagues can use, and a Jira board that matches
 what is actually in review, merged and deployed. Load the `environment` skill
 first: GitLab and Jira (`acli`) have their own access rules.
 
-## Codex subagent
+## Discord in the main thread
 
-Discord is computer use, so it goes to a Codex subagent (`delegate_task` to
-Codex with computer use). Start it at the beginning to read the latest message in
-the release channel (default **Datapizza Space → 📢┊releases**): its text, date,
-release/version it covers, and links. At the end, send it the final text, the
-attachment folder and `references/discord-draft.md` to prepare the draft. It
-reads and drafts; it never sends unless the user asked to send. Jira transitions
-and every file edit stay with you.
+Open Discord yourself and read the latest message in the release
+channel (default **Datapizza Space → 📢┊releases**). Note its text, date,
+release or version, and links. If you lack access, report it and prepare
+what you can locally. Never send unless the user asked to send. Keep Jira
+transitions and file edits in the main thread.
 
 ## Release announcement
 
@@ -63,7 +61,8 @@ and every file edit stay with you.
 6. **Write the message.** Read `references/style.md`. Deliver a reviewable draft
    with its attachments and the changelog link. Apply user corrections to the
    current draft, keeping scope and destination.
-7. **Prepare Discord** through the Codex subagent. Default to an unsent draft.
+7. **Prepare Discord** using `references/discord-draft.md`, the final text and
+   the attachment folder. Default to an unsent draft.
 
 ## Jira sync
 
