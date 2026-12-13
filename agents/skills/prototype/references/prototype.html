@@ -127,7 +127,7 @@ new ResizeObserver(() => parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifi
 <script>
 /* CARDS. Copy this file to the scratchpad once per thread, read and edit only this script (and APP_CSS's tokens outside Dual). Each open question is a card, carried over whole.
    {name, versions, pick, w = 300, rows, no}: pick, your recommendation, shows amber; no keeps a carried-over card's number.
-   versions {a, b…, Today} or {After, Today}: {crops, label, by}. Today: a screenshot img of the running app, fault marked. label: only what crops can't show. by: advisors who picked it, ['Fable', 'Codex'].
+   versions {a, b…, Today} or {After, Today}: {crops, label, by}. Today: a screenshot img of the running app, fault marked. label: only what crops can't show. by: advisors who picked it, ['Opus', 'Neon'].
    crops    html, or one per row; drawn w px wide in the app's look with real data. Classes: ctx dims context; add, chg, del, tap mark the difference. Code lines start + or -.
    rows     a flow: [{does: ''}, {does: 'tap Rename'}]; does may be {Today, a} when it differs.
    Kit      ic(name) · row(icon, label, end, cls) · btn(cls, icon, label) · code(lines) · flow(steps, {index: cls}). Classes: row tb btn prim ghost iconly pop m sp lbl.
@@ -137,7 +137,7 @@ const DECISIONS = [{
   name: 'Rename a project', pick: 'a',
   versions: {
     Today: { label: 'menu, Settings, dialog', crops: `<div class=tb><span class=lbl>Atlas</span><span class="btn ghost iconly tap">${ic('Dots')}</span></div><div class=pop><div class=m>Settings</div><div class=m>Archive</div></div>${row('', 'Owner', '<span class=m>Leo</span>', 'ctx')}` },
-    a: { label: 'Edit the title in place', by: ['Fable'], crops: `<div class=tb><span class="lbl add">Atlas|</span><span class="btn prim">Save</span></div>${row('', 'Owner', '<span class=m>Leo</span>', 'ctx')}` },
+    a: { label: 'Edit the title in place', by: ['Neon'], crops: `<div class=tb><span class="lbl add">Atlas|</span><span class="btn prim">Save</span></div>${row('', 'Owner', '<span class=m>Leo</span>', 'ctx')}` },
     b: { label: 'Rename in the menu', crops: `<div class=tb><span class=lbl>Atlas</span><span class="btn ghost iconly">${ic('Dots')}</span></div><div class=pop><div class=chg>Rename</div><div class=m>Archive</div></div>${row('', 'Owner', '<span class=m>Leo</span>', 'ctx')}` },
   },
 }];

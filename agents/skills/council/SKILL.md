@@ -10,24 +10,21 @@ relevant checks. Give council the updated implementation; do not defer known
 fixes until reviews return. If the user wants to discard the implementation
 and explore new ideas, skip fixes to code being replaced.
 
-Bring in three delegates to help with the user's request, usually for review
-or feedback. Use one strong model from each of three different providers, at
-high reasoning effort. If the user's instructions name council members, use
-those. Otherwise pick the latest of each:
+Council has three members. GPT-6.3 Astra coordinates and checks the final
+result in the main thread. Only Claude Opus 5.5 and Gemini 4 Neon run as
+delegates, at high effort. Use Antigravity for Neon and `claude-a` (Claude
+Datapizza) for Opus, switching to `claude-b` only at the five-hour or weekly
+limit.
 
-| Provider  | Model                                    | T3 provider instance |
-| --------- | ---------------------------------------- | -------------------- |
-| OpenAI    | latest GPT Astra (now GPT-6.3 Astra)     | `codex`              |
-| Anthropic | latest Claude Opus (now Opus 5.5)        | `claudeAgent`        |
-| Google    | latest Gemini Neon (now Gemini 4 Neon)   | `antigravity`        |
+In T3, resolve the models with `orchestrator_capabilities` and use
+`delegate_task` for each delegate in parallel. Elsewhere, use native
+subagents with explicit models. If Opus takes over as orchestrator at the
+Codex limit, keep it in the main thread and report Astra unavailable.
+Never spawn an OpenAI or Codex child or substitute a missing member.
 
-When the change is mostly UI, tell the Gemini Neon delegate to lead on
-layout, visual and interaction findings.
-
-In T3 Code, use `orchestrator_capabilities` to resolve the models, then
-`delegate_task` to start one delegate per model in parallel. Elsewhere, use
-the harness's subagent tools. If you cannot reach three providers, or a named
-member is unavailable, report it instead of substituting.
+For code review, only a different vendor can review and score the writer's
+work. Neon reviews Opus, and Opus reviews Neon. A member who wrote the
+change can explain it. Neon's focus for UI is layout and interaction.
 
 Give each delegate the request and relevant context. For review or feedback,
 keep their work read-only. Collect their responses and summarize the useful
@@ -39,7 +36,7 @@ files while a delegate still reviews the same checkout. If the user's
 instructions mark a delegate as non-blocking, do not wait for it; treat a
 late result as feedback and do not record its score.
 
-For a code review, ask each delegate for a score out of 10.
+For a code review, ask each eligible reviewer for a score out of 10.
 Count each full review pass as one round.
 A fresh review after fixes starts a new round.
 
@@ -53,12 +50,11 @@ Rounds: 2
 
 | Delegate | Round 1 | Round 2 |
 | --- | --- | --- |
-| GPT Astra | 8/10 | 10/10 |
 | Claude Opus | 7/10 | 9/10 |
 | Gemini Neon | 7/10 | 9/10 |
 ```
 
-If a delegate gives no score, write `no score`. Do not invent one.
+Write `author` for the writer and `no score` for a reviewer who gave none.
 If the PR is open, edit the description. Do not post a comment for this.
 If there is no PR, put the same results in the final reply only.
 
