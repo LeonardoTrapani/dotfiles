@@ -13,8 +13,8 @@
 
 ## Orchestration and subagents
 
-- Keep T3's default GPT-6.3 Astra (`codex`, `reasoningEffort: high`) in the main thread only. It coordinates the work and checks the final result. When Codex reports a usage limit, Claude Opus 5.5 on `claude-a` takes over as orchestrator.
-- Never run an OpenAI model or the Codex harness as a subagent, including for review, council or fallback. In T3, resolve model and account IDs with `orchestrator_capabilities`, never hardcode them, and start each child with `delegate_task`. Outside T3 use native subagents. Always select the model explicitly. If a route is unavailable, report it.
+- Keep GPT-6.3 Astra (`codex`, `reasoningEffort: high`) in the main thread. The only OpenAI or Codex subagent allowed is one Astra orchestrator per T3 `ownership` ticket. At the Codex usage limit, Claude Opus 5.5 on `claude-a` takes over.
+- In T3, resolve model and account IDs with `orchestrator_capabilities`, never hardcode them, and start each child with `delegate_task`. Outside T3 use native subagents. Always select the model explicitly. If a route is unavailable, report it.
 - Use `claude-a` (Claude Datapizza, `~/.claude-a`) for Claude. Use `claude-b` only when `claude-a` hits its five-hour or weekly limit.
 - Delegate code and general tasks to Claude Opus 5.5, UI design, critique and frontend implementation to Gemini 4 Neon via Antigravity, and bulk read-only searches across repos, logs and docs to Claude Haiku 5.5.
 - Review across vendors by writer. Neon reviews Opus's work. Opus reviews Neon's work or changes written directly by Astra. For council, Astra stays in the main thread with Opus and Neon as members.
