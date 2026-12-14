@@ -3,14 +3,16 @@ name: ownership
 description: Use when the user says "own it", "have ownership", "take ownership", "parti", "vai" or types /ownership, and for a code change with nothing left for the user to decide.
 ---
 
-Own the change until its PR or MR is green and up to date with its target branch. Route implementation and review by the model rules in AGENTS.md. The orchestrator owns integration and final verification. Split work too big for one thread into one thread per ticket, each in its own worktree.
+**T3 main thread.** Delegate each approved ticket to one Astra orchestrator (`isolation: "worktree"` for parallel tickets). Tell it to follow these steps and delegate implementation and review per AGENTS.md. Keep the conversation and final check here.
 
-Keep one writer per checkout at a time. Give parallel writers separate worktrees (in T3, `isolation: "worktree"`).
+**T3 handoffs.** The orchestrator hands decisions, captures, UI walks, council and PR watches back to the main thread. Resume that orchestrator with `t3_thread_send` on each result or wake.
 
-1. **Draft.** An open, ready request on this branch goes back to draft before the first edit (`glab mr update <id> --draft`, `gh pr ready <id> --undo`). Only the user marks it ready.
-2. **Before.** When the change is visible, capture the Before on the target branch before the first edit, by the `pr` skill's Evidence.
-3. **Implement** the approved plan and prototype, then run the checks that cover the change and fix what it breaks.
-4. **Review** the whole change with `review-loop` before the first push, or with `council` when the user asks for it.
-5. **Prove it end to end** on the reviewed code yourself, as its user or caller would, a UI by [the walk](references/walk.md): web in T3's browser, native in the Device panel, a CLI or API by running it, the way the repository says or the `run` skill finds. This request covers the preview and device tools on your own work. Test desktop apps and dashboards behind the user's login directly in the main thread. Mocked tests are not proof. A fix that changes behaviour goes back through the review. If no end-to-end run is possible, say why and what you proved instead.
-6. **Publish** with the `pr` skill, the captures as Evidence, once there is no question waiting on the user.
-7. **Babysit.** Handle the checks and comments already there, then `watch_pull_request` and end the turn; outside T3, follow the pipeline inside the turn. On each wake, act only on what is newer than the last push: verify each bot or reviewer finding against the source, fix the real ones and CI failures, prove each fix, and reply to the rest with a written reason. Keep the PR at the size its goal needs. A wake that needs nothing ends the turn silently. The watcher reports conflicts, not a branch that is behind: rebase yourself. Green and up to date: `unwatch_pull_request` and hand back; unwatch before asking a question too.
+**Orchestrator** (main thread outside T3). Own the PR or MR until green and current.
+
+1. **Draft.** Return an open, ready request on this branch to draft before edits. Only the user marks it ready.
+2. **Before.** For visible changes, capture the target branch before edits per `pr`.
+3. **Implement.** Plan and dispatch the approved work. One writer per checkout, separate worktrees for parallel writers. Check the integrated result.
+4. **Review** before pushing with `review-loop`, or `council` when requested.
+5. **Prove** the reviewed behavior end to end. For UI, use preview or device tools for [the walk](references/walk.md). Report gaps. Re-review behavior changes.
+6. **Publish** with `pr` and the evidence once decisions are settled.
+7. **Babysit.** Handle existing feedback and CI. If waiting, return the PR URL and head SHA. The T3 main thread calls `watch_pull_request` and ends the turn. Elsewhere follow CI directly. On wake, verify new findings, fix or explain them, rebase if behind and prove fixes. Stay silent on idle wakes. The main thread calls `unwatch_pull_request` before asking or handing back.
