@@ -1,0 +1,7 @@
+interface:
+  display_name: "Manual"
+  short_description: "Invia un testo al Supernote come PDF annotabile"
+  default_prompt: "Usa $manual per mandare al Supernote l'ultima risposta."
+
+policy:
+  allow_implicit_invocation: false
