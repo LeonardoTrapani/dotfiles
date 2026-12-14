@@ -11,13 +11,7 @@ Run two independent read-only reviews in parallel using [reviewer selection](../
 
 ## Standards
 
-Read applicable instructions, `CODING_STANDARDS.md` and `CONTRIBUTING.md` where present. Cite the rule for violations. Skip automated checks. Repo conventions override these possible smells. Quote the relevant hunk and label judgment calls.
-
-- Naming or structure hides intent.
-- Duplicated logic, repeated switches or speculative abstractions.
-- Feature envy, data clumps or primitive obsession.
-- Shotgun surgery, divergent change or refused bequest.
-- Message chains or needless middlemen.
+Read applicable instructions, `CODING_STANDARDS.md` and `CONTRIBUTING.md` where present. Cite the rule for violations that require context. Leave repeatable judgments to deterministic or decision-model lints. Suggest missing rules.
 
 ## Spec
 

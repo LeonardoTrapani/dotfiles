@@ -9,11 +9,12 @@ Choose by writer, even after integration. Neon reviews Claude’s work. Opus rev
 
 ## Review
 
-1. **Scope.** Check `git status --short`. Preserve unrelated edits and ask if they overlap. Verify the branch and PR head. Fetch the target and use its merge base with HEAD, or HEAD for uncommitted work alone. Include untracked files. Run covering checks and fix new failures first.
-2. **Dispatch.** Freeze the scoped files. One read-only reviewer at a time. In T3 start a fresh `delegate_task` per pass (`role: "review"`, `mode: "async"`, new request ID). Save the task ID. Never resume reviewers with `t3_thread_send`. Wait for completion without polling. On failure confirm the task stopped before retrying.
-3. **Brief.** Send the absolute checkout path, base SHA, scoped diff command, intent, exclusions, standards, checks and UI evidence. Forbid edits, publishing and further delegation. Ask for broken callers, missed requirements and unnecessary complexity. Require `APPROVE` or `CHANGES` and stable IDs with severity, location, trigger, impact and smallest fix.
-4. **Decide.** Verify severity yourself. Use `blocker` for broken intent, `should` for real bugs callers will hit and `nit` otherwise. Prove minimal fixes, dispute with evidence and explain declines. Track IDs and outcomes. Rerun checks and compare diff size. Cut scope creep.
-5. **Recheck.** For behavior changes or open `blocker` or `should` findings, send the original brief, outcomes and delta. Review only changed code and open IDs. Skip a pass for nits, comments or formatting alone.
+1. **Scope.** Check `git status --short`. Preserve unrelated edits and ask if they overlap. Verify the branch and PR head. Fetch the target and use its merge base with HEAD, or HEAD for uncommitted work alone. Include untracked files. Confirm relevant checks ran and new failures are fixed.
+2. **Review.** Freeze scoped files. Brief one independent reviewer at a time with the absolute checkout path, base SHA, scoped diff command, intent, exclusions, standards, checks and UI evidence. Allow local checks. Forbid source edits, publishing and further delegation.
+   Ask for end-to-end evidence or gaps, broken callers, missed requirements and unnecessary complexity. Leave repeatable judgments to deterministic or decision-model lints. Suggest missing rules.
+   Require `APPROVE` or `CHANGES` and stable IDs with severity, location, trigger, impact and smallest fix.
+3. **Decide.** Verify severity yourself. Use `blocker` for broken intent, `should` for real bugs callers will hit and `nit` otherwise. Keep fixes minimal, dispute with evidence and explain declines. Rerun checks after fixes. Track IDs, outcomes and diff size.
+4. **Recheck.** For behavior changes or open `blocker` or `should` findings, send the original brief, outcomes and delta. Review only changed code and open IDs. Skip a pass for nits, comments or formatting alone.
 
 ## Stop
 
