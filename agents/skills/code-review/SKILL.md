@@ -7,7 +7,7 @@ Pin the requested commit, tag, branch or merge base. Ask if unclear. Verify the 
 
 Find the spec in linked issues, supplied paths or matching repo documents. Ask if missing. If none exists, skip Spec and report that.
 
-Run two independent read-only reviews in parallel using [reviewer selection](../review-loop/SKILL.md#reviewer). Give each the checkout, diff command, commits and the relevant brief below. Forbid edits, posting and further delegation. Request file and line evidence in under 400 words per review.
+Use [reviewer selection](../review-loop/SKILL.md#reviewer) for both briefs. Run independent read-only reviews in parallel when delegating. When Astra reviews Opus, apply the briefs separately in the main thread. Give each review the checkout, diff command, commits and relevant brief below. Forbid edits, posting and further delegation. Request file and line evidence in under 400 words per review.
 
 ## Standards
 

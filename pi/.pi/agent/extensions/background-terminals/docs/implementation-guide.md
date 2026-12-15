@@ -889,7 +889,7 @@ fake-host/map-only tests cannot establish active-loop visibility or request coun
 
 **`ps.test.ts`** — `reconcileTerminalSelection` behavior (copy `takeover.test.ts` cases).
 
-**Manual validation (must actually run pi; delegate interaction to a Codex subagent):**
+**Manual validation (run Pi interactively in the main thread)**
 - `pi` → ask the model to `bg_start` a dev-server-like command → widget appears above editor
   with correct count/pluralization → `/ps` list → enter detail → live tail scrolls, `t`
   toggles stderr, ANSI-heavy output (e.g. `npm run dev`) renders without smearing → back →
