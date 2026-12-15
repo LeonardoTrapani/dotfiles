@@ -5,7 +5,12 @@ description: Use for “review loop”, “sol loop” or ownership’s default 
 
 ## Reviewer
 
-Choose by writer, even after integration. Neon reviews Claude’s work. Opus reviews other vendors’ work. Use high effort. Review mixed authorship separately by vendor. Report a missing reviewer without substituting.
+Choose by writer, even after integration. Use high effort. Review mixed authorship separately by vendor. Each reviewer must be from a different vendor than the writer.
+
+- Claude Opus 5.5 reviews all work by other vendors and human authors, including non-UI code by Gemini 4 Neon and UI by GPT-6.3 Astra. Use `claude-a` until its five-hour or weekly limit, then `claude-b`.
+- Astra reviews Claude’s work in the main thread, including code Opus wrote when Neon ran out of tokens or quota. Never launch an OpenAI or Codex review child.
+
+If the assigned reviewer is unavailable, report the gap and ask for a different-vendor reviewer. No UI review fallback is preselected.
 
 ## Review
 

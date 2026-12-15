@@ -5,7 +5,7 @@ description: Use when the user asks for council, including feedback on ideas, de
 
 Give the same question and context to independent members. Summarize useful findings, disagreements and your recommendation.
 
-The main thread convenes Astra, Opus and Neon. Use the current model for its seat. Astra can participate only as the main model. Launch the remaining eligible members in parallel as read-only delegates at high effort. Report missing members without substitution. Neon leads UI feedback.
+The main thread convenes Astra, Opus and Neon. Use the current model for its seat. Astra occupies its seat only in the main thread. Launch the remaining eligible members in parallel as read-only delegates at high effort. Report missing members without substitution. Neon leads UI design feedback.
 
 ## Code reviews
 

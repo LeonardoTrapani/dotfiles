@@ -562,8 +562,8 @@ active-loop visibility or model-request counts. Keep coverage for:
   background-terminals. Check combined output budgets and retrieval pointers.
 
 Validate real pi event ordering and request counts with completions during tool execution,
-after the final tool-free turn, and while idle; delegate interactive testing to a Codex
-subagent. These are verification requirements, not claims that this documentation edit
+after the final tool-free turn, and while idle. Run interactive tests in the main
+thread. These are verification requirements, not claims that this documentation edit
 ran the tests.
 
 ---
