@@ -50,7 +50,6 @@ stow -D <package> # uninstall
 | `nvim` | Neovim config (kickstart-based) |
 | `omarchy` | Omarchy branding/customization |
 | `opencode` | OpenCode AI config + custom commands |
-| `pi` | Pi agent config (`~/.pi/agent`) |
 | `tmux` | tmux config + themes |
 | `walker` | Walker launcher config |
 | `waybar` | Waybar config + styling |
@@ -70,7 +69,7 @@ The app keeps these themes in its own browser storage, not in a config file, so 
 
 ## Scripts
 
-- `post-install.sh` - full setup (packages, tmux plugins, stow bin/opencode/pi)
+- `post-install.sh` - full setup (packages, tmux plugins, stow bin/opencode/mcp)
 - `macos/setup.sh` - macOS/Homebrew setup with safe conflict backups
 - `macos/verify.sh` - verify linked tools and GitHub SSH authentication
 - `scripts/setup-nvim.sh` - nvim dependencies
