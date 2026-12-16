@@ -2,7 +2,7 @@
 
 /** Describes subagent_spawn, including harnesses and the fixed concurrency cap. */
 export const SUBAGENT_SPAWN_TOOL_DESCRIPTION =
-  "Spawn a background subagent: a fully autonomous, headless agent with its own context window and the selected harness's normal host permissions. Follow the subagents skill for harness, model and account selection, and always pass an explicit model. Fire-and-forget: this returns immediately with an id. The subagent's final output is queued back to you as a message when it settles, or collect it explicitly with subagent_wait. Children cannot orchestrate more agents/workflows or ask the user, and cannot see this conversation, so the prompt must be self-contained. Only use trusted working directories. Max 4 subagents can be running at once across all harnesses.";
+  "Spawn a background subagent: a fully autonomous, headless agent with its own context window and the selected harness's normal host permissions. Follow the subagents skill and explicitly select the assigned model (use OpenAI/Codex only for UI/frontend work on GPT-6.3 Astra). Fire-and-forget: this returns immediately with an id. The subagent's final output is queued back to you as a message when it settles, or collect it explicitly with subagent_wait. Children cannot orchestrate more agents/workflows or ask the user, and cannot see this conversation, so the prompt must be self-contained. Only use trusted working directories. Max 4 subagents can be running at once across all harnesses.";
 
 /** Adds background subagent delegation to the parent model's available-tools prompt. */
 export const SUBAGENT_SPAWN_PROMPT_SNIPPET =
@@ -10,8 +10,8 @@ export const SUBAGENT_SPAWN_PROMPT_SNIPPET =
 
 /** Guides the parent model to delegate standalone tasks and avoid unnecessary blocking waits. */
 export const SUBAGENT_SPAWN_PROMPT_GUIDELINES = [
-  "Use subagent_spawn for self-contained background tasks with a complete, standalone prompt.",
-  "Follow the subagents skill for harness, model and account selection. Never inherit the parent model.",
+  "Use subagent_spawn to delegate self-contained tasks that can run in the background; give it a complete, standalone prompt.",
+  "Only delegate to OpenAI or Codex for UI and frontend work (GPT-6.3 Astra). Follow the subagents skill for harness, model and account selection. Never inherit the parent model.",
   "After subagent_spawn, keep working; results arrive automatically. Only call subagent_wait when you cannot proceed without the result.",
 ];
 
@@ -21,11 +21,11 @@ export const SUBAGENT_SPAWN_PARAMETER_DESCRIPTIONS = {
     "Task prompt for the subagent. Must be self-contained: include all needed context, file paths, and what to report back.",
   name: "Short human-readable name for this subagent, shown in listings and the UI",
   harness:
-    'Use "claude" (Claude Code), "pi" (in-process Pi session), or "codex" (Codex CLI) per the subagents skill.',
+    'Use "claude" (Claude Code), "pi" (in-process Pi session), or "codex" (Codex CLI, only for UI/frontend work on GPT-6.3 Astra) with the assigned model.',
   workingDir:
     "Trusted working directory for the autonomous child (default: current working directory)",
   model:
-    'Always specify a model. Use "provider/model-id" for Pi, a verified model ID or alias for Claude Code, or a verified Codex model slug.',
+    'Always specify a model. Use "provider/model-id" for Pi, a verified model ID or alias for Claude Code, or a verified Codex model slug for UI/frontend work.',
   reasoningEffort:
     "Reasoning effort on a shared scale; the harness maps it to its nearest native equivalent (Pi thinking level, Claude thinking budget, or Codex reasoning effort). Omit for the harness default (pi inherits the current level).",
 };
