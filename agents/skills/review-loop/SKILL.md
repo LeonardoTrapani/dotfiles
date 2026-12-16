@@ -5,21 +5,21 @@ description: Use for “review loop”, “sol loop” or ownership’s default 
 
 ## Reviewer
 
-Choose by writer, even after integration. Use high effort. Review mixed authorship separately by vendor. Each reviewer must be from a different vendor than the writer.
+Always choose a reviewer from a different vendor than the writer. Never review in the main thread except in a user-requested `council`. Otherwise, run review in a fresh child at high effort, separate from writer and orchestrator. Choose by writer, even after integration. Have one independent reviewer verify the integrated outcome. Split mixed authorship only when writers need different reviewers. Neon and Astra both go to Opus, so keep them together.
 
-- Claude Opus 5.5 reviews all work by other vendors and human authors, including non-UI code by Gemini 4 Neon and UI by GPT-6.3 Astra. Use `claude-a` until its five-hour or weekly limit, then `claude-b`.
-- Astra reviews Claude’s work in the main thread, including code Opus wrote when Neon ran out of tokens or quota. Never launch an OpenAI or Codex review child.
+- Claude Opus 5.5 reviews Gemini 4 Neon, GPT-6.3 Astra and human work. Use `claude-a` until its five-hour or weekly limit, then `claude-b`.
+- When Claude wrote code, including Opus after Neon ran out of tokens or quota, GPT-6.3 Astra is the reviewer. That conflicts with the rule limiting OpenAI or Codex children to UI. Report the conflict and ask the user for an exception before launching Astra. When mixed authorship needs different reviewers, name in that exception request who verifies the integrated outcome.
 
-If the assigned reviewer is unavailable, report the gap and ask for a different-vendor reviewer. No UI review fallback is preselected.
+If the assigned reviewer is unavailable, report the gap and ask for a different-vendor reviewer.
 
 ## Review
 
 1. **Scope.** Check `git status --short`. Preserve unrelated edits and ask if they overlap. Verify the branch and PR head. Fetch the target and use its merge base with HEAD, or HEAD for uncommitted work alone. Include untracked files. Confirm relevant checks ran and new failures are fixed.
-2. **Review.** Freeze scoped files. Brief one independent reviewer at a time with the absolute checkout path, base SHA, scoped diff command, intent, exclusions, standards, checks and UI evidence. Allow local checks. Forbid source edits, publishing and further delegation.
+2. **Review.** Freeze scoped files. Brief one independent reviewer at a time with the absolute checkout path, base SHA, scoped diff command, intent, exclusions, standards, checks and walkthrough evidence. Allow local checks. Forbid source edits, publishing and further delegation.
    Ask for end-to-end evidence or gaps, broken callers, missed requirements and unnecessary complexity. Leave repeatable judgments to deterministic or decision-model lints. Suggest missing rules.
    Require `APPROVE` or `CHANGES` and stable IDs with severity, location, trigger, impact and smallest fix.
-3. **Decide.** Verify severity yourself. Use `blocker` for broken intent, `should` for real bugs callers will hit and `nit` otherwise. Keep fixes minimal, dispute with evidence and explain declines. Rerun checks after fixes. Track IDs, outcomes and diff size.
-4. **Recheck.** For behavior changes or open `blocker` or `should` findings, send the original brief, outcomes and delta. Review only changed code and open IDs. Skip a pass for nits, comments or formatting alone.
+3. **Decide.** Verify severity yourself. Use `blocker` for broken intent, `should` for real bugs callers will hit and `nit` otherwise. Route fixes to the responsible implementer, keep them minimal, dispute with evidence and explain declines. Rerun checks after fixes and have affected browser, device or Mac flows walked again. Track IDs, outcomes and diff size.
+4. **Recheck.** For behavior changes or open `blocker` or `should` findings, launch a fresh reviewer with the original brief, outcomes and delta. Review only changed code and open IDs. Skip a pass for nits, comments or formatting alone.
 
 ## Stop
 
