@@ -1,65 +1,30 @@
 ---
 name: subagents
-description: invoke this skill when the user asks you to use subagents
+description: Use before spawning subagents or workflow agents, or when asked to use subagents.
 ---
 
 # Subagents
 
-Each subagent is headless, has its own context window, cannot see the parent conversation, cannot ask the user, and cannot spawn subagents or workflows. Give every child a self-contained prompt with paths, constraints, and the expected report.
+Children are headless with their own context: they cannot see this conversation, ask the user or spawn agents or workflows. Give each a self-contained prompt with paths, constraints and the expected report.
 
-## Choose a model
+## Route
 
-The Pi main thread orchestrates because headless Pi children cannot
-delegate. Any main model is fine, so do not ask to switch. Write no code
-in the orchestrator and route every code change, including fixes, to
-implementer children. Always select a model explicitly, including for
-workflow `agent()` calls. An omitted model can inherit the parent model.
+The main thread orchestrates, since children cannot delegate. Any main model is fine; never ask to switch. Write no code here; send all code, fixes included, to implementer children.
 
-- Gemini 4 Neon via Antigravity writes non-UI code. Opus writes instead
-  only when Neon runs out of tokens or quota. If Neon is unavailable for
-  any other reason, report the gap and ask who should write.
-- GPT-6.3 Astra writes UI and frontend code. This is the only permitted use
-  of an OpenAI or Codex child. If Astra is unavailable, report the gap and
-  ask who should write the UI.
-- Claude Haiku 5.5 handles bulk read-only searches across repos, logs and
-  docs. Non-implementation tasks go to Opus.
-- Independent review always uses a different vendor from the writer. Never
-  review in the main thread except in a user-requested `council`.
-  Otherwise, run review in a fresh child separate from the orchestrator.
-  Claude Opus 5.5 reviews Neon, Astra and human work. One independent
-  reviewer verifies the integrated outcome. Split mixed authorship only
-  when writers need different reviewers. Neon and Astra both go to Opus, so
-  keep them together. When Opus wrote after Neon ran out of tokens or
-  quota, Astra is the reviewer. Report that conflict with the OpenAI child
-  rule and ask for an exception before launching Astra. When mixed
-  authorship needs different reviewers, also name who verifies the
-  integrated outcome. If the assigned reviewer is unavailable, report the
-  gap and ask before substituting.
+- Writers: GPT-6.3 Astra for UI and frontend, Gemini 4 Neon via Antigravity for the rest, Claude Opus 5.5 only when Neon is out of tokens or quota. If Astra is unavailable, or Neon for another reason, report it and ask who writes.
+- Reviewer: a fresh child from another vendor, apart from writer and orchestrator; the main thread only in a user-requested `council`. Opus reviews Neon, Astra and human work; Astra reviews Claude’s. One reviewer verifies the integrated outcome. Split mixed authorship only when writers need different reviewers, then name who verifies it. If the reviewer is unavailable, report it and ask before substituting.
+- Claude Haiku 5.5 runs bulk read-only searches, Opus other non-implementation tasks.
 
-Claude uses `claude-a` (Claude Datapizza, `~/.claude-a`). Only use `claude-b`
-when `claude-a` hits its five-hour or weekly limit.
+## Models and accounts
 
-- The `claude` harness inherits the Pi process's Claude account.
-  `subagent_spawn` cannot switch accounts. Use it only when the process
-  already has the required account.
-- The `codex` harness is only for UI and frontend tasks on GPT-6.3 Astra,
-  unless the user approves a review exception. Tell Codex children not to
-  spawn agents, because the Codex backend does not block it.
-- The `pi` harness and workflow `agent()` calls use Pi providers. Check
-  `pi --list-models` and specify the provider and model. For Claude, the
-  provider must be configured for the required account.
+Give every child an explicit model, workflow `agent()` included; an omitted one can inherit the parent. Claude runs on `claude-a` (Claude Datapizza, `~/.claude-a`), `claude-b` only at its five-hour or weekly limit.
 
-If the model or account is unavailable or unconfirmed, report the gap.
-Never fall back to the session default.
+- `claude` harness inherits the Pi process’s account and `subagent_spawn` cannot switch it, so use it only when the process has the required one.
+- `codex` harness: only Astra writing UI and frontend or reviewing Claude’s work. Tell Codex children not to spawn agents.
+- `pi` harness and workflow `agent()` use Pi providers: check `pi --list-models` and give provider and model, with any Claude provider configured for the required account.
 
-## Spawn and Manage
+If a model or account is unavailable or unconfirmed, report it. Never fall back to the session default.
 
-Call `subagent_spawn` with a complete `prompt`, short `name`, chosen `harness` and `model`, and optional `working_dir` and `reasoning_effort`. At most four subagents run concurrently.
+## Spawn and manage
 
-- `subagent_check({ id })`: peek without blocking.
-- `subagent_list()`: list all runs.
-- `subagent_wait({ ids })`: block only when results are required to proceed.
-- `subagent_cancel({ ids })`: stop runs while preserving partial transcripts.
-- `/subagents`: inspect or take over a run interactively.
-
-Results return automatically. After spawning, continue useful parent work instead of immediately waiting.
+`subagent_spawn` takes a complete `prompt`, short `name`, `harness`, `model`, and optional `working_dir` and `reasoning_effort`. At most four run at once. `subagent_check({ id })` peeks, `subagent_list()` lists, `subagent_wait({ ids })` blocks only when you need results, `subagent_cancel({ ids })` stops runs and keeps partial transcripts, and `/subagents` inspects or takes over a run. Results arrive automatically, so keep working after spawning.
