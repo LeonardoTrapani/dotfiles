@@ -3,17 +3,28 @@ name: ownership
 description: Use for an approved change, /ownership, “ownership swarm [N]”, “own it”, “have ownership”, “take ownership”, “parti”, “vai” or “fallo”.
 ---
 
-**T3 main thread.** Hand each approved ticket, with swarm and N if given, to one orchestrator at high effort (`isolation: "worktree"` for parallel tickets). It runs steps 1–6 and returns here for user decisions, before/after captures, walks, `council` and PR watches. Resume it with `t3_thread_send` on each result or wake and relay.
+- **In T3** main hands each approved ticket, with swarm and N, to one high-effort orchestrator (`isolation: "worktree"` if parallel). It resumes it with `t3_thread_send` on each result or wake and relays.
+- The orchestrator runs the steps and brings user decisions to main.
+- **Outside T3** main does everything.
 
-**Outside T3**, headless children cannot delegate, so orchestrate, walk flows, convene `council` and follow CI yourself.
+## Swarm, slash optional
 
-**Orchestrator.** Own the PR or MR until green and current. Send all code, fixes included, to implementer children. Never watch PRs as a child.
+- DeepSeek V4.1 Flash (`opencode-go/deepseek-v4.1-flash` from the catalog) writes all code, UI and fixes included, never pay-as-you-go or another model.
+- Use exactly N implementers if given. Else choose the count from the independent tasks.
+- If quota, the provider or N (not a positive integer, or unworkable) blocks, report and ask before changing model or count.
 
-**Swarm** (`ownership swarm [N]`, slash optional). DeepSeek V4.1 Flash on OpenCode Go writes all code, UI and fixes included: `opencode-go/deepseek-v4.1-flash` from the catalog, never a pay-as-you-go or other substitute. Use exactly N implementers if given, else choose the count from the independent tasks. If quota, the provider or N (not a positive integer, or unworkable) blocks, report and ask before changing model or count.
+## Steps
 
-1. **Draft** this branch’s open, ready request before edits. Only the user marks it ready.
-2. **Before.** For visible changes, capture the target branch before edits per `pr`.
-3. **Implement.** Plan dependencies and order. Give each parallel writer one bounded independent part in its own worktree (`isolation: "worktree"` in T3); repeat models freely. Integrate and confirm relevant tests and checks pass.
-4. **Verify.** For browser, device or Mac flows, give the main thread the checkout path, head SHA and what to exercise; it [walks them](references/walk.md) and returns evidence. Before review and after its fixes, route findings to the responsible implementer, rerun checks and re-walk. Pass the evidence to `review-loop`, or to a requested `council` convened by the main thread. Report gaps.
+1. **Draft** this branch’s open, ready PR or MR before edits. Only the user marks it ready.
+2. **Before.** Main captures the target branch before visible changes, per `pr`.
+3. **Implement** in dependency order.
+   - Give each parallel writer one bounded independent part in its own worktree (`isolation: "worktree"` in T3). Models may repeat.
+   - Integrate and pass relevant tests and checks.
+4. **Verify.**
+   - Main walks browser, device or Mac flows per [references/walk.md](references/walk.md), given the checkout path, head SHA and what to exercise, and returns evidence.
+   - Route walk findings to the implementer, rerun checks and re-walk.
+   - Send evidence to `review-loop`, or to a requested `council` main convenes. Either way one independent reviewer verifies the integrated outcome. Report gaps.
 5. **Publish** with `pr` and evidence once decisions are settled.
-6. **Babysit.** Rebase if behind. Verify new findings, route CI and feedback fixes through steps 3–4 and explain declines. When waiting, return the PR URL and head SHA; the main thread calls `watch_pull_request` once and ends the turn, stays silent on idle wakes, resumes the orchestrator on events and unwatches before asking or handing back.
+6. **Babysit** until green and current.
+   - Rebase if behind. Verify new findings, route CI and feedback fixes through steps 3–4 and explain declines.
+   - When waiting, return the PR URL and head SHA. Main calls `watch_pull_request` once and ends the turn, resumes the orchestrator only on events and calls `unwatch_pull_request` before asking or handing back.
