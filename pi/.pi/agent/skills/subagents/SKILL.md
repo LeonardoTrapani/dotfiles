@@ -9,7 +9,7 @@ Children are headless with their own context: they cannot see this conversation,
 
 ## Route
 
-The main thread orchestrates, since children cannot delegate. Any main model is fine; never ask to switch. Write no code here; send all code, fixes included, to implementer children.
+The main thread orchestrates. Any main model is fine; never ask to switch. Write no code here; send all code, fixes included, to implementer children.
 
 - Writers: GPT-6.3 Astra for UI and frontend, Gemini 4 Neon via Antigravity for the rest, Claude Opus 5.5 only when Neon is out of tokens or quota. If Astra is unavailable, or Neon for another reason, report it and ask who writes.
 - Reviewer: a fresh child from another vendor, apart from writer and orchestrator; the main thread only in a user-requested `council`. Opus reviews Neon, Astra and human work; Astra reviews Claude’s. One reviewer verifies the integrated outcome. Split mixed authorship only when writers need different reviewers, then name who verifies it. If the reviewer is unavailable, report it and ask before substituting.
