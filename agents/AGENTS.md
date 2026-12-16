@@ -7,7 +7,7 @@
 
 ## Changing code
 
-- Plan first when I have a decision to make. Use `prototype` for UI.
+- Plan first when I have a decision to make. Use `prototype` for UI and settle what the code can.
 - Once decided, ask once whether to run `ownership` standard (default) or swarm.
 - Start standard directly if nothing needs deciding or I say “parti”, “vai” or “fallo”. Start swarm only when I ask.
 - Skip both for questions, explanations, research and scratch work.

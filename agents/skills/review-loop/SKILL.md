@@ -6,8 +6,8 @@ description: Use for “review loop”, “sol loop” or ownership’s default 
 ## Reviewer
 
 - Pick by writer per `AGENTS.md`, even after integration.
-- A fresh high-effort child, not the writer or orchestrator, verifies the integrated outcome. The main thread takes the seat only in a requested `council`.
-- Split mixed authorship only when writers need different reviewers, naming each. Neon and Astra stay together.
+- One fresh high-effort child from a vendor none of the writers used verifies the integrated outcome. It is never the orchestrator. If none fits, ask.
+- The main thread takes the seat only in a requested `council`.
 
 ## Steps
 
@@ -23,9 +23,9 @@ description: Use for “review loop”, “sol loop” or ownership’s default 
    - Require `APPROVE` or `CHANGES`, each finding with a stable ID, severity, location, trigger, impact and smallest fix.
 3. **Decide.**
    - `blocker` breaks intent, `should` is a real bug callers hit, the rest are `nit`.
-   - Route minimal fixes to the writer, rerun checks and re-walk.
+   - Route minimal fixes to the responsible writer, rerun checks and re-walk.
    - Dispute with evidence, explain declines and track IDs, outcomes and diff size.
-4. **Recheck** only behavior changes and open `blocker` or `should` IDs, with a fresh reviewer given the brief, outcomes and delta.
+4. **Recheck** only behavior changes and open `blocker` or `should` IDs. Give a fresh reviewer the brief, outcomes and delta, limited to changed code and open IDs.
 5. **Stop** at three rounds, or five on request or while a verified security, permissions, auth, data-loss or concurrency defect is open.
    - After two disputed replies or an exhausted budget, show both sides and ask.
    - Silence and timeouts never approve.
