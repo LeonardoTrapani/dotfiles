@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Use as the orchestrator for requested code changes, the default scope `orchestrate` passes.
+description: Use for requested code changes, the default scope `orchestrate` picks.
 ---
 
 1. **Split** the work into self-contained tasks in dependency order.

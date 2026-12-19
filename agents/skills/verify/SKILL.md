@@ -3,7 +3,7 @@ name: verify
 description: Use to exercise a change for real and save proof for `pr` across web UI, API, CLI, jobs, data, iPhone and Mac apps.
 ---
 
-Run under the orchestrator. Drive the web with your own headless browser, such as Playwright. Where you cannot drive an iPhone or the Mac, report that gap.
+Drive the web with your own headless browser, such as Playwright. Where you cannot drive an iPhone or the Mac, report that gap.
 
 ## Steps
 

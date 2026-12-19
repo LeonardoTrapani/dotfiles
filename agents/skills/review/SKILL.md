@@ -6,7 +6,7 @@ description: Use for the one independent review of integrated work before it is 
 ## Reviewer
 
 - Pick by writer per `AGENTS.md`, even after integration.
-- One fresh high-effort child verifies the integrated outcome. Exclude writers and the orchestrator.
+- One fresh high-effort child verifies the integrated outcome. Exclude the writers and yourself.
 - Split mixed authorship only when reviewers differ, naming one of them to verify integration.
 - A requested `council` replaces this review. The main thread takes a seat only there.
 
