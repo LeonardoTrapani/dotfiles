@@ -9,6 +9,6 @@ One fresh high-effort child from the vendor `AGENTS.md` pairs with the code’s 
 
 ## Steps
 
-1. **Brief** the reviewer with the absolute path, the diff command from the fetched target’s merge base, the intent, exclusions, standards and check output. Allow local checks. Forbid edits, publishing and delegation. Ask for broken callers, missed requirements and needless complexity, reported only as `APPROVE` or `CHANGES`, issues and evidence.
+1. **Brief** the reviewer with the absolute path, the diff command from the fetched target’s merge base to the head SHA, the intent, exclusions, standards and check output. Allow local checks. Forbid edits, publishing and delegation. Ask for broken callers, missed requirements and needless complexity, reported only as `APPROVE` or `CHANGES`, issues and evidence.
 2. **Confirm** each finding yourself. Send real ones through `implement` and decline the rest with evidence.
 3. **Finish** when every finding is fixed or declined. There is no second round. If a real bug or missed requirement cannot be fixed, or a required reviewer does not answer, ask the user.
