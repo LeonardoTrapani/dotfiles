@@ -1,10 +1,9 @@
 ---
 name: implement
-description: Use for requested code changes, the default scope `orchestrate` picks.
+description: Use for requested code changes, the default scope `orchestrate` picks, and for fixes from `review`, `verify` or `babysit`.
 ---
 
 1. **Split** the work into self-contained tasks in dependency order.
-2. **Write.** Give the tasks to writers per `AGENTS.md`, or per `swarm` when passed, one worktree per parallel writer. Ask each for the tests and checks it ran, with output.
-3. **Integrate** and get the relevant tests and checks passing. Send failures to the responsible writer. Commit only the tasks’ files, keeping unrelated edits out and asking if they overlap.
-4. **Review** with `review`, committing its fixes as new commits.
-5. **Push** the branch. Publishing a PR belongs to `ownership`.
+2. **Write.** Give each task to a writer per `AGENTS.md`, or per `swarm` when passed, with one worktree per parallel writer. A fix goes to the writer of the code it touches.
+3. **Check.** Integrate, run the relevant tests and checks yourself, and return failures the change caused to Write until they pass. Report any others.
+4. **Push** the branch with only the tasks’ changes committed. Ask if unrelated edits overlap them.

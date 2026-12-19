@@ -1,9 +1,10 @@
 ---
 name: ownership
-description: Use for /ownership or when `orchestrate` passes `ownership`, which ends at a ready PR, or `ownership` full, which also babysits and merges it.
+description: Use for /ownership or when `orchestrate` passes `ownership`, which ends at a ready PR, or `ownership` full, which also merges it.
 ---
 
-1. **Implement.** Run `implement`, with `verify` between its Integrate and Review steps, so the reviewer sees the proof.
-2. **Publish.** Open the PR ready for review with `pr` and verify’s proof.
-3. **Stop** under `ownership`: the user merges.
-4. **Merge** under `ownership` full: run `babysit`, then merge once CI is green, the branch is current and no verified comment is open.
+1. Run `implement`.
+2. Run `review`.
+3. Run `verify` on the head that includes the review fixes.
+4. Open the PR ready for review with `pr`. Unless full, stop here: the user merges.
+5. **Full:** run `babysit`, then merge.

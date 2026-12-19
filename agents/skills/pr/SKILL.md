@@ -21,6 +21,6 @@ Give **Door** (one-way or two-way) and **Blast Radius** (one word). Explain irre
 
 ## Publishing
 
-Verify the push remote, target and reviewed commits. Use `environment` for access. In T3 use PR tools. Elsewhere use `gh` or `glab` with the correct host and repo. Update the branch’s existing request or open one. Refresh the title and body when pushes change their claims. Preserve literal Markdown and review results. End with the model and harness.
+Verify the push remote, target and commits. Use `environment` for access. In T3 use PR tools. Elsewhere use `gh` or `glab` with the correct host and repo. Update the branch’s existing request or open one. Refresh the title and body when pushes change their claims. Preserve literal Markdown and review results. End with the model and harness.
 
 Link the request in T3. Read back the published title and body, check hosted images and play videos. Return the URL.

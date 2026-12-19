@@ -1,28 +1,14 @@
 ---
 name: review
-description: Use for the one independent review of integrated work before it is pushed.
+description: Use for the one independent review of a finished change, as `ownership` does before `verify`.
 ---
 
 ## Reviewer
 
-- Pick by writer per `AGENTS.md`, even after integration.
-- One fresh high-effort child verifies the integrated outcome. Exclude the writers and yourself.
-- Split mixed authorship only when reviewers differ, naming one of them to verify integration.
-- A requested `council` replaces this review. The main thread takes a seat only there.
+One fresh high-effort child from the vendor `AGENTS.md` pairs with the code’s writer. Writers and whoever runs the work never review it. With mixed authorship, use one reviewer per pairing and name one to judge the integrated result. A requested `council` replaces this review and follows its own rules.
 
 ## Steps
 
-1. **Scope.**
-   - Run `git status --short` and verify the branch.
-   - Diff from the fetched target’s merge base, or from HEAD for uncommitted work alone, with untracked files.
-   - Confirm the relevant checks ran.
-2. **Brief** the reviewer.
-   - Give the absolute path, base SHA, diff command, intent, exclusions, standards, checks and `verify` proof when present.
-   - Allow local checks. Forbid edits, publishing and delegation.
-   - Ask for end-to-end evidence or gaps, broken callers, missed requirements and needless complexity.
-   - Ask it to report only the verdict (`APPROVE` or `CHANGES`), issues and evidence.
-3. **Decide.**
-   - Verify each finding’s severity yourself. `blocker` breaks intent, `should` is a real bug callers hit, the rest are `nit`.
-   - Send verified findings to the responsible writer and rerun the checks. The review runs once.
-   - Dispute with evidence and explain declines.
-   - If a `blocker` or `should` cannot be fixed, stop and ask the user. Silence and timeouts never approve.
+1. **Brief** the reviewer with the absolute path, the diff command from the fetched target’s merge base, the intent, exclusions, standards and check output. Allow local checks. Forbid edits, publishing and delegation. Ask for broken callers, missed requirements and needless complexity, reported only as `APPROVE` or `CHANGES`, issues and evidence.
+2. **Confirm** each finding yourself. Send real ones through `implement` and decline the rest with evidence.
+3. **Finish** when every finding is fixed or declined. There is no second round. If a real bug or missed requirement cannot be fixed, or a required reviewer does not answer, ask the user.
