@@ -1,4 +1,4 @@
-// Pass this file's text plus `auditPage()` to preview_evaluate on each captured state; it returns what a reader would flag. It only reads the page.
+// Evaluate this file's text plus `auditPage()` in the page on each captured state; it returns what a reader would flag. It only reads the page.
 async function auditPage() {
 	const paint = document.createElement('canvas').getContext('2d', {willReadFrequently: true})
 

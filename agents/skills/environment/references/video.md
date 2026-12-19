@@ -47,7 +47,7 @@ then `preview_evaluate` with the text of [journey-target.js](journey-target.js),
 The first failed step ends the run. The recording comes framed and captioned: trim
 the lead before the first step and publish it as it is.
 
-For desktop apps, record the real interaction from the main thread in a
+For desktop apps, record the real interaction in a
 fresh app session. Follow the repository's capture requirements for the
 app, journey, data, viewport and theme.
 
