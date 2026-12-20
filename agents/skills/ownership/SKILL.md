@@ -3,7 +3,7 @@ name: ownership
 description: Trigger this if the user says “own it”, “have ownership” or “take ownership”, with “full” to also merge.
 ---
 
-In the main thread, run `orchestrate` first.
+Use `orchestrate`. The orchestrator follows these steps:
 
 1. Finish and push the change.
 2. If relevant, run `code-review` once, then fix and push what it proves.
