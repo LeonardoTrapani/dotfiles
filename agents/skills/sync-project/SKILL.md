@@ -25,44 +25,24 @@ transitions and file edits in the main thread.
 
 ## Release announcement
 
-1. **Establish the boundaries.** The previous boundary is the release covered by
-   the last Discord announcement; the new one is the latest release's changelog
-   MR (or the tag or range the user gave). A versioning MR may contain only
-   package-version and changelog edits: its own diff is not the feature
-   inventory. When releases since the last announcement were never announced,
-   label the message a cumulative update. Ask only when an unresolved boundary
-   materially changes the message. Keep the user's priorities and exclusions.
-2. **Inventory everything in the interval.** Read the aggregate changelog and
-   enumerate merged MRs/commits between the boundaries, following pagination.
-   Read descriptions, relevant changes and media; inspect source or docs where
-   descriptions leave product behavior unclear. Account for every MR as a
-   feature, fix, technical change, duplicate, or non-announcement item, and
-   reconcile with the package notes so changes without changesets surface too.
-   For GitLab, prefer authenticated `glab api`. Register the release MR with
-   thread-linking tools when available; MRs read only as sources are background.
-3. **Propose macroareas before writing.** Group the inventory by product
-   capability or audience benefit, not package or MR. Present each area with its
-   concrete changes, practical effect, MRs and available media. Recommend which
-   areas lead, which go under smaller improvements, and which stay only in the
-   changelog. If the user already gave priorities or asked for an end-to-end
-   draft, proceed without another approval. On "c'è altro?", compare the post
-   against the inventory and report what remains.
-4. **Verify claims.** Read final merged behavior, not an early MR description.
-   Check unsupported operations, migrations and real provider availability
-   before claiming broad coverage. Keep speed claims at their supported
-   boundary. Merged, published and deployed are distinct observed states; do not
-   claim an unverified rollout.
-5. **Collect media and the changelog.** Download and inspect screenshots or
-   recordings from the MRs; prefer a working product state. Caption accurately,
-   without implying a stand-in provider was a live integration. Put the chosen
-   files in a dedicated folder. Link the aggregate changelog for this exact
-   release: official release notes if complete, otherwise the release MR's
-   all-package notes.
-6. **Write the message.** Read `references/style.md`. Deliver a reviewable draft
-   with its attachments and the changelog link. Apply user corrections to the
-   current draft, keeping scope and destination.
-7. **Prepare Discord** using `references/discord-draft.md`, the final text and
-   the attachment folder. Default to an unsent draft.
+Cover everything between the release in the last Discord announcement and the
+latest release's changelog MR, or the range the user gave. If releases in
+between were never announced, call it a cumulative update.
+
+- **Inventory** every merged MR in the interval and reconcile it with the
+  package notes. A versioning MR's own diff is not the inventory. Read GitLab
+  with `glab api`.
+- **Propose macroareas** by audience benefit, not package or MR, and recommend
+  which lead, which are smaller improvements and which stay in the changelog.
+  Wait for approval unless the user already gave priorities or asked for an
+  end-to-end draft. On "c'è altro?", compare the post against the inventory.
+- **Check claims** against the final merged behavior. Merged, published and
+  deployed are distinct states.
+- **Collect media** from the MRs in one folder, preferring a working product
+  state and never passing a stand-in off as live. Link the official release
+  notes if complete, otherwise the release MR's all-package notes.
+- **Write** per `references/style.md`, then prepare an unsent Discord draft per
+  `references/discord-draft.md`.
 
 ## Jira sync
 

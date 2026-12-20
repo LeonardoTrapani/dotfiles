@@ -1,22 +1,30 @@
 ---
 name: code-review
-description: Review a branch, PR, work in progress or changes since a fixed point against standards and spec.
+description: Use when the user asks to review a branch, PR or work in progress, and for the one review in `ownership`.
 ---
 
-Pin the requested commit, tag, branch or merge base. Ask if unclear. Verify the base and inspect `git diff <base>...HEAD` and the commit list. For work in progress diff the merge base against the working tree and include untracked files. Stop on an empty diff.
+An adversary tries to break a change. A finding survives only when a run proves it.
 
-Find the spec in linked issues, supplied paths or matching repo documents. Ask if missing. If none exists, skip Spec and report that.
+## Frame
 
-Run two independent read-only reviews in parallel using [reviewer selection](../review-loop/SKILL.md#reviewer). Give each the checkout, diff command, commits and the relevant brief below. Forbid edits, posting and further delegation. Request file and line evidence in under 400 words per review.
+The scope is what the user names. Otherwise it is the branch diff from its merge base with the base branch, through the working tree. State the intent from the user's message, the commits and the PR description. Ask the user when the intent is unclear.
 
-## Standards
+## Review
 
-Read applicable instructions, `CODING_STANDARDS.md` and `CONTRIBUTING.md` where present. Cite the rule for violations that require context. Leave repeatable judgments to deterministic or decision-model lints. Suggest missing rules.
+Start one fresh high-effort reviewer in its own worktree, Opus, or GPT Astra when Claude wrote the code, with the scope's uncommitted changes copied in. Give it the scope, the intent and this brief. If it is unavailable, ask the user for another vendor.
 
-## Spec
+The brief:
 
-Cite each requirement behind missing, partial or incorrect behavior. Identify additions outside scope.
+> Break this change. Prove each finding with a run against the real code, such as a failing test, a repro script, or command output that shows the wrong behavior. For a design or plan, run a prototype or probe the current tree. Keep repros in your own worktree. Report each finding with a title, the exact command, the output it printed, and the output the intent requires. Leave out anything you did not run. That covers style, naming, structure, and risks that need a future change to matter. No findings is a valid result.
 
-## Report
+## Verify
 
-Keep Standards and Spec separate. Preserve each review’s findings and finish with the count and worst issue per axis. Leave fixes to the author.
+Rerun each finding's command in the reviewer's worktree. Keep a finding when the output shows the failure and the failure breaks the intent. Drop the rest. Merge findings that share a root cause.
+
+## Output
+
+- **Intent**: the restatement.
+- **Findings**: for each verified finding, the command, its output and how it breaks the intent. Say "no verified findings" when none survive.
+- **Dropped**: the count of dropped findings and why.
+
+Report the findings without applying fixes, unless `ownership` is running.

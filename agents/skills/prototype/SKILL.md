@@ -9,4 +9,4 @@ Copy [prototype.html](references/prototype.html) to scratch once per thread. Fol
 - **Options.** Show two or three distinct approaches, including a rethink of the flow. Match real data and widths. Mark differences and dim context. Use one row per step.
 - **Pick.** Recommend one version and credit advisors in `by`.
 
-Follow AGENTS.md for preview widths and rendering. Fix every console warning. Wait for explicit approval before editing the app.
+Check `html_preview` at 728 and 360 px, then show it with `html_render`. Fix every console warning. Wait for explicit approval before editing the app.
