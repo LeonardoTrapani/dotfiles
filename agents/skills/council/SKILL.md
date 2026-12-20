@@ -1,14 +1,46 @@
 ---
 name: council
-description: Use when the user asks for council, including feedback on ideas, designs or code.
+description: Trigger this if the user says 'council'.
 ---
 
-Give the same question and context to independent members. Summarize useful findings, disagreements and your recommendation.
+# Council
 
-The main thread convenes Astra, Opus and Neon. Use the current model for its seat. Astra can participate only as the main model. Launch the remaining eligible members in parallel as read-only delegates at high effort. Report missing members without substitution. Neon leads UI feedback.
+Before auditing, address outstanding PR comments, fix known issues, and run
+checks (skip fixes to code being replaced).
 
-## Code reviews
+Run three read-only delegates in parallel (one flagship model from each of
+three different providers at high reasoning effort, such as Claude Opus, GPT
+Astra, and Gemini Neon, or whichever models the user names).
 
-- Address known issues and run checks before the audit unless replacing the implementation. Follow [reviewer selection](../review/SKILL.md#reviewer) for each writer. Authors can explain their work. Only independent reviewers from another vendor score it.
-- Ask for scores out of ten. Verify findings as they arrive. Keep the checkout frozen until the round ends. Route fixes through the author. Stay within the original scope. Repeat with fresh reviewers until they agree. Escalate unresolved disagreements or missing required reviewers.
-- Report each round and member’s score in a `Council review` table before the PR description’s attribution. Use `author` or `no score` where applicable. Exclude late non-blocking scores. Without a PR, report in chat. Never post a separate PR comment.
+For code reviews or `council N`, ask each delegate for a score out of 10. Tell
+them to flag low-value or redundant tests and not deduct points for missing
+permanent tests on narrow fixes or UI polish when proof is provided.
+
+## Running rounds
+
+- Verify each delegate's findings against the code as results arrive, but do
+  not edit files until all delegates finish the round.
+- Fix real bugs and run fresh rounds until every delegate hits `N/10` (or is
+  satisfied).
+- Fight scope creep: never add tests or helpers just to chase nits or higher
+  scores. If the PR size starts to grow meaningfully from review changes, stop
+  immediately and check with the user.
+
+## Reporting
+
+Report all results in the thread. If a PR is open, edit the PR description (do
+not post a comment) to place this table before the final attribution line:
+
+```markdown
+## Council review
+
+Rounds: 2
+
+| Delegate | Round 1 | Round 2 |
+| --- | --- | --- |
+| Claude Opus | 7/10 | 9/10 |
+| GPT Astra | 8/10 | 10/10 |
+| Gemini Neon | 7/10 | 9/10 |
+```
+
+Write `no score` if a delegate omits one; never invent a score.

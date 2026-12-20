@@ -3,24 +3,186 @@ name: pr
 description: Use when creating or updating a PR or MR, including its title and description.
 ---
 
-Describe the user-visible outcome on the current head. Keep the title concise. Skip implementation history and generic caveats. Use the repository template when present, preserving required sections and checking only completed items. Otherwise use this structure.
+Prefer a concise, human-readable title that explains why the change matters:
 
+BAD
+
+> ❌ perf(server): negotiate permessage-deflate on the websocket
+
+GOOD
+
+> ✅ perf(server): cut websocket frame size by 70%+ with gzipping
+
+Use the repository's template when it has one. Otherwise use this one:
+
+```markdown
 ## Summary
 
-Explain the problem and change in one or two sentences. Show the smallest useful diagram, table or diff beside the claim.
+<diagram, diff-sketch, or tree>
 
 ## Evidence
 
-Show `verify`’s proof as Before and After, running `verify` when there is none. Identify the builds. Mocks cannot prove the result. If blocked, state the gap and show what you verified.
-
-Inspect captures for private data, upload to the review host and embed under the matching result. Put GitHub video URLs on their own lines.
+- **Before:** <screenshot/output/failing test run>
+  **After:** <screenshot/output/passing test run>
 
 ## Merge Danger
 
-Give **Door** (one-way or two-way) and **Blast Radius** (one word). Explain irreversible effects, realistic risks and any manual steps. Put required migrations or cutover instructions before this section.
+**Door:** <one-way or two-way>
+
+<optional: description>
+
+**Blast Radius:** <one-word description>
+
+<optional: potential ramifications of merge>
+```
+
+## Sections
+
+Skip all preambles and keep prose brief. Use the repository's domain language.
+
+### Summary
+
+Open with the problem in plain words, then the fix. Do not lead with an implementation inventory:
+
+BAD
+
+> ❌ Removed implicit workspace carry-over from every "new thread" entry point (cmd+n / cmd+shift+o, sidebar v1/v2 buttons, command palette). Deleted buildContextualThreadOptions and startNewThreadInProjectFromContext.
+
+GOOD
+
+> ✅ My "new worktree" default was ignored when starting new threads on existing worktrees. Super unintuitive. Now your preferences always apply.
+
+Then pick the smallest view that makes the key point clear.
+
+- Show logic or an algorithm as pseudocode:
+
+```text
+on(save)
+  if content is unchanged
+    return cached result
+  write new content
+  return fresh result
+```
+
+- Show runtime control flow as a call tree:
+
+```text
+submitForm
+  createSession
+    persistPrompt
+    launchAgent
+  navigateToSession
+```
+
+- Show UI structure as a component tree, including state and module boundaries that matter:
+
+```text
+<SessionPage> (apps/example/src/routes/session.tsx)
+  useSessionEvents()
+  <SessionToolbar>
+    <RunSkillButton> (packages/ui)
+```
+
+- Show file responsibility or a broad refactor as a shallow file tree:
+
+```text
+src/
+├── commands/       # parses user actions
+├── sessions/       # owns session state
+└── transport/      # sends API requests
+```
+
+- Show component interaction, control flow, or data flow with Mermaid:
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant UI
+    participant Daemon
+    User->>UI: choose command
+    UI->>Daemon: send expanded prompt
+    Daemon-->>UI: stream result
+```
+
+- Use `diff` when the point is what changes and the surrounding shape already exists. Match the diff shape to the topic.
+
+For a component change:
+
+```diff
+ <SessionPage>
+   useSessionEvents()
+   <SessionToolbar>
++    <RunSkillButton />
+   <SessionTimeline>
++    <SkillResultCard />
+```
+
+For a file-layout change:
+
+```diff
+ src/
+ ├── commands/
++│   └── show-me.ts       # expands the slash command
+ ├── sessions/
+-└── transport.ts
++└── transport/
++    ├── client.ts
++    └── stream.ts
+```
+
+For a call-tree or call-stack change:
+
+```diff
+ submitForm
+   createSession
+     persistPrompt
++    expandSkillMention
+     launchAgent
+-  navigateToSession
++  navigateToSession
++    subscribeToEvents
+```
+
+For a state or control-flow change:
+
+```diff
+ on(save)
+-  write content
++  if content is unchanged
++    return cached result
++  write new content
++  invalidate cache
+```
+
+- Show the whole block when most of it is new, when omitted context would hide ownership or order, or when the user needs a copyable target shape:
+
+```ts
+function expandSkill(command: string): string {
+  const skillName = command.slice(1);
+  return `use the ${skillName} skill`;
+}
+```
+
+#### Guidance
+
+Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
+
+You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
+
+### Evidence
+
+Concrete evidence that the change works. Show a before and after, from `verify` when it ran.
+
+Screenshots are S-tier - when the environment is set up for it and the change is visual.
+
+Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
+
+### Merge Danger
+
+Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.
+
+The blast radius is the potential impact or scope of the changes introduced by this PR. Consider all possibilities. Examples are layout shift, breakages for consumers, mobile responsiveness, etc.
 
 ## Publishing
 
-Verify the push remote, target and commits. Use `environment` for access. In T3 use PR tools. Elsewhere use `gh` or `glab` with the correct host and repo. Update the branch’s existing request or open one. Refresh the title and body when pushes change their claims. Preserve literal Markdown and review results. End with the model and harness.
-
-Link the request in T3. Read back the published title and body, check hosted images and play videos. Return the URL.
+Update the branch's existing PR or open one. Check the text and captures for private data before uploading them. Describe the current head, refresh the body when a push changes it, and end with the model and harness. Read the published PR back and check that its images and videos load.

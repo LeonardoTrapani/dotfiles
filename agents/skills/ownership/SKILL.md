@@ -1,12 +1,12 @@
 ---
 name: ownership
-description: Use for /ownership or when `orchestrate` passes `ownership`, which ends at a ready PR, or `ownership` full, which also merges it.
+description: Trigger this if the user says “own it”, “have ownership” or “take ownership”, with “full” to also merge.
 ---
 
-In the T3 main thread, go through `orchestrate` first.
+In the main thread, run `orchestrate` first.
 
-1. Run `implement`.
-2. Run `review`.
-3. Run `verify` on the head that includes the review fixes.
+1. Finish and push the change.
+2. Run `code-review` once and fix what it proves.
+3. Run `verify` on the reviewed head.
 4. Open the PR ready for review with `pr`. Unless full, stop here: the user merges.
 5. **Full:** run `babysit`, then merge.

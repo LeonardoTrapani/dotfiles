@@ -1,7 +1,5 @@
 # UI
 
-Drive the web with your own headless browser, such as Playwright.
-
 ## Exercise
 
 - Use every control the change reaches: tap, drag, hold, swipe, type, scroll, leave and return, cold open, reload, deep-link reload, a failed first request, keyboard alone on the web.
@@ -13,5 +11,5 @@ Drive the web with your own headless browser, such as Playwright.
 ## Capture
 
 - On the web, run [page-audit.js](page-audit.js)’s `auditPage()` on each capture.
-- Screenshot every route reached at every size on base and head (`npx playwright screenshot`), diff each pair with ImageMagick’s `compare` and look at every tile that differs.
-- Record web journeys through their outcome with the headless browser’s own video, such as Playwright’s `recordVideo`. For desktop apps and finishing the clip, follow [video.md](../../environment/references/video.md).
+- Screenshot every route reached at every size on base and head, diff each pair with ImageMagick’s `compare` and look at every tile that differs.
+- Record web journeys through their outcome. For desktop apps and finishing the clip, follow [video.md](../../environment/references/video.md).

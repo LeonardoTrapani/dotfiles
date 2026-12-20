@@ -1,6 +1,8 @@
 ---
 name: swarm
-description: Use when `orchestrate` passes a swarm, with an optional cap of N writers.
+description: Trigger this if the user says “swarm”, with an optional number of writers.
 ---
 
-Run as many swarm writers per `AGENTS.md` in parallel as the tasks need, up to N. Without N, pick the count. If quota or the provider blocks, ask before changing the model.
+In the main thread, run `orchestrate` first.
+
+Split the work across up to N parallel writers, each in its own worktree. Without N, pick the count. Use `deepseek-v4.1-flash` from the OpenCode Go catalog, never pay-as-you-go.

@@ -28,6 +28,10 @@ Check what you already have before asking.
 
 Share a link only after its pages, assets and API calls load.
 
+## Browser
+
+Use the T3 browser, or the browser tool you drive best when it is unavailable.
+
 ## Resources
 
 `dev-vps` is shared with other threads: before a heavy build or test run check `free -h`, run heavy commands one at a time, and stop only processes this thread started.
