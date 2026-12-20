@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# heavy: run a command in one of a few machine-wide slots, so agents in parallel
+# worktrees take turns on test suites, type checks and commit hooks instead of
+# slowing each other into timeouts.
+#
+#   heavy <command> [args...]            always waits for a slot
+#   heavy --if-heavy <command> [args...] waits only when the command is heavy
+#                                        (the vp, tsrs and pnpm wrappers use this)
+#   heavy --status                       shows the slots and who holds them
+#
+# Slots: $HEAVY_SLOTS, else ~/.config/heavy/slots, else one per 6 CPUs.
+# HEAVY_SLOTS=0 turns the queue off. A command inside a slot (a hook's own
+# `vp run`, say) runs at once: the slot is held through $HEAVY_SLOT.
+# The lock lives as long as this process: if it is killed, its command keeps
+# running outside the queue, so a crash costs contention, never a deadlock.
+set -u
+
+dir=${HEAVY_DIR:-$HOME/.cache/heavy}
+
+slot_count() {
+  local n=${HEAVY_SLOTS:-}
+  [ -z "$n" ] && [ -r "$HOME/.config/heavy/slots" ] && n=$(tr -dc 0-9 <"$HOME/.config/heavy/slots")
+  if [ -z "$n" ]; then
+    n=$(( $(nproc 2>/dev/null || echo 6) / 6 ))
+    [ "$n" -lt 1 ] && n=1
+  fi
+  echo "$n"
+}
+
+# Task names that build, check or test, alone or after `pkg#` or `group:`.
+heavy_task() {
+  [[ "$1" =~ (^|[#:])(build|check|lint|test|fix|typecheck|pack|prepare|codegen|generate|knip|integrity)($|[:-]) ]]
+}
+
+# Is "<command> <args>" heavy? Reads the subcommand past leading options.
+is_heavy() {
+  local name; name=$(basename "$1"); shift
+  local arg sub="" skip=0 args=()
+  case "$name" in
+    tsrs | tsc | tsgo | vitest) return 0 ;;
+    node) for arg in "$@"; do [ "$arg" = --test ] && return 0; done; return 1 ;;
+    vpr) for arg in "$@"; do heavy_task "$arg" && return 0; done; return 1 ;;
+    vp | pnpm) ;;
+    *) return 1 ;;
+  esac
+  for arg in "$@"; do
+    if [ "$skip" = 1 ]; then skip=0; continue; fi
+    if [ -z "$sub" ]; then
+      case "$arg" in
+        -C | --cwd | --dir | --filter | -F) skip=1 ;;
+        -*) ;;
+        *) sub=$arg ;;
+      esac
+    else
+      args+=("$arg")
+    fi
+  done
+  case "$name:$sub" in
+    vp:test)
+      for arg in "${args[@]+"${args[@]}"}"; do
+        case "$arg" in --watch | -w) return 1 ;; run | --run) return 0 ;; esac
+      done
+      [ -t 1 ] && return 1 # bare `vp test` in a terminal watches
+      return 0 ;;
+    vp:check | vp:lint | vp:staged | vp:pack | vp:build) return 0 ;;
+    vp:run)
+      for arg in "${args[@]+"${args[@]}"}"; do heavy_task "$arg" && return 0; done
+      return 1 ;;
+    pnpm:exec | pnpm:dlx) [ "${#args[@]}" -gt 0 ] && is_heavy "${args[@]}" ;;
+    pnpm:run)
+      for arg in "${args[@]+"${args[@]}"}"; do
+        case "$arg" in -*) ;; *) heavy_task "$arg"; return ;; esac
+      done
+      return 1 ;;
+    pnpm:*) heavy_task "$sub" ;;
+    *) return 1 ;;
+  esac
+}
+
+status() {
+  local n i info
+  n=$(slot_count)
+  echo "heavy: $n slot(s)"
+  for ((i = 0; i < n; i++)); do
+    info="free"
+    if [ -e "$dir/slot$i" ] && ! flock -n "$dir/slot$i" true 2>/dev/null; then
+      info="busy: $(cat "$dir/slot$i.info" 2>/dev/null || echo '?')"
+    fi
+    echo "  slot $i: $info"
+  done
+}
+
+holders() {
+  local f
+  for f in "$dir"/slot*.info; do
+    [ -e "$f" ] || continue
+    flock -n "${f%.info}" true 2>/dev/null && continue
+    echo "  - $(cat "$f")"
+  done
+}
+
+case "${1:-}" in
+  --status) status; exit ;;
+  --if-heavy)
+    shift
+    if [ -n "${HEAVY_SLOT:-}" ] || ! is_heavy "$@"; then exec "$@"; fi ;;
+  -h | --help | "") sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit ;;
+esac
+
+# Already inside a slot, the queue is off, or there is no flock (macOS): run now.
+n=$(slot_count)
+if [ -n "${HEAVY_SLOT:-}" ] || [ "$n" = 0 ] || ! command -v flock >/dev/null; then exec "$@"; fi
+
+mkdir -p "$dir"
+start=$(date +%s)
+next_note=0
+while :; do
+  for ((i = 0; i < n; i++)); do
+    exec 9>>"$dir/slot$i"
+    if flock -n 9; then
+      waited=$(( $(date +%s) - start ))
+      [ "$waited" -gt 0 ] && echo "heavy: slot $i free after ${waited}s, starting" >&2
+      printf '%s, %s, pid %s: %s\n' "$(date +%H:%M)" "${PWD/#"$HOME"/\~}" "$$" "$*" | cut -c1-240 >"$dir/slot$i.info"
+      HEAVY_SLOT=$i "$@" 9>&-
+      rc=$?
+      exit "$rc"
+    fi
+    exec 9>&-
+  done
+  now=$(date +%s)
+  if [ "$now" -ge "$next_note" ]; then
+    if [ "$next_note" = 0 ]; then
+      echo "heavy: all $n slots busy; waiting (not hung). Holders:" >&2
+      holders >&2
+    else
+      echo "heavy: still waiting, $(( now - start ))s so far" >&2
+    fi
+    next_note=$(( now + 120 ))
+  fi
+  sleep $(( 1 + RANDOM % 2 ))
+done

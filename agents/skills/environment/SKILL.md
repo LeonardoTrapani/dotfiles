@@ -34,4 +34,4 @@ Use the T3 browser, or the browser tool you drive best when it is unavailable.
 
 ## Resources
 
-`dev-vps` is shared with other threads: before a heavy build or test run check `free -h`, run heavy commands one at a time, and stop only processes this thread started.
+`dev-vps` is shared with other threads. Tests, checks, builds and commit hooks run through `vp`, `tsrs` or `pnpm` queue for a machine-wide slot on their own, so don't check resources or pace them yourself; a `heavy:` line means the command is waiting its turn, not hung. Run any other heavy command, such as `node --test`, as `heavy <command>`. Stop only processes this thread started.

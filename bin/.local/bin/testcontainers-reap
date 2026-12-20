@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# testcontainers-reap: remove Testcontainers containers whose run is over.
+# Each run starts a Ryuk container that removes the run's containers when the
+# run ends; a run killed hard can lose its Ryuk and leave its PostgreSQL behind,
+# health-checked every 250 ms for weeks. This removes containers that are older
+# than the minimum age (seconds, default 3 hours) and whose session has no
+# running Ryuk. A timer on dev-vps runs it hourly.
+set -euo pipefail
+min_age=${1:-10800}
+command -v docker >/dev/null || exit 0
+now=$(date +%s)
+live=" $(docker ps --filter label=org.testcontainers.ryuk=true --format '{{.Label "org.testcontainers.session-id"}} {{.Names}}' | tr '\n' ' ') "
+docker ps -a --filter label=org.testcontainers=true \
+  --format '{{.ID}}|{{.Label "org.testcontainers.session-id"}}|{{.Label "org.testcontainers.ryuk"}}|{{.Names}}' |
+  while IFS='|' read -r id session ryuk name; do
+    [ "$ryuk" = true ] && continue
+    case "$live" in *" $session "* | *"testcontainers-ryuk-$session "*) continue ;; esac
+    created=$(docker inspect -f '{{.Created}}' "$id")
+    age=$(( now - $(date -d "$created" +%s) ))
+    [ "$age" -lt "$min_age" ] && continue
+    echo "testcontainers-reap: removing $name (session $session, $(( age / 3600 ))h old)"
+    docker rm -f "$id" >/dev/null
+  done
