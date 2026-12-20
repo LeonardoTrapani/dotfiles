@@ -13,7 +13,7 @@ The scope is what the user names. Otherwise it is the branch diff from its merge
 
 The reviewer always comes from a different vendor than the writer. When several vendors wrote it, review each part accordingly.
 
-Start one fresh reviewer in its own worktree, with the scope's uncommitted changes copied in. Give it the scope, the intent and this brief. If it is unavailable, ask the user for another vendor.
+Start one fresh reviewer on the reviewer model in its own worktree, with the scope's uncommitted changes copied in. Give it the scope, the intent and this brief. If it is unavailable, ask the user for another vendor.
 
 The brief:
 

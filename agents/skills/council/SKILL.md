@@ -8,9 +8,9 @@ description: Trigger this if the user says 'council'.
 Before auditing, address outstanding PR comments, fix known issues, and run
 checks (skip fixes to code being replaced).
 
-Run three read-only delegates in parallel (one flagship model from each of
-three different providers at high reasoning effort, such as Claude Opus, GPT
-Astra, and Gemini Neon, or whichever models the user names).
+Run three read-only delegates in parallel on the council models, or whichever
+models the user names: one flagship model from each of three different
+providers at high reasoning effort.
 
 For code reviews or `council N`, ask each delegate for a score out of 10. Tell
 them to flag low-value or redundant tests and not deduct points for missing
@@ -38,9 +38,11 @@ Rounds: 2
 
 | Delegate | Round 1 | Round 2 |
 | --- | --- | --- |
-| Claude Opus | 7/10 | 9/10 |
-| GPT Astra | 8/10 | 10/10 |
-| Gemini Neon | 7/10 | 9/10 |
+| Council model 1 | 7/10 | 9/10 |
+| Council model 2 | 8/10 | 10/10 |
+| Council model 3 | 7/10 | 9/10 |
 ```
+
+Each row names the delegate's actual model.
 
 Write `no score` if a delegate omits one; never invent a score.
