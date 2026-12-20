@@ -3,9 +3,7 @@ name: ownership
 description: Trigger this if the user says “own it”, “have ownership” or “take ownership”, with “full” to also merge.
 ---
 
-Use `orchestrate` with the orchestrator.
-
-It writes no code, fixes included. Unless `swarm` is used, the writer writes all code, including UI, frontend and fixes. Ask if it is unavailable.
+Use `orchestrate`. The orchestrator delegates all code, including UI, frontend and fixes, to the writer unless `swarm` is used. Ask if the writer is unavailable.
 
 1. Finish and push the change.
 2. If relevant, run `code-review` once, then fix and push what it proves.
