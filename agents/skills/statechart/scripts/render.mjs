@@ -78,18 +78,21 @@ body{margin:0;font:12.5px/1.45 var(--font-sans,system-ui,-apple-system,sans-seri
 .sc-title{font-size:13px;font-weight:600;margin-right:auto;letter-spacing:-0.01em}
 .sc-btn{all:unset;padding:2px 8px;line-height:20px;border:1px solid var(--border);border-radius:var(--radius,6px);cursor:pointer;color:var(--muted-foreground);font-size:11.5px;user-select:none}
 .sc-btn:hover,.sc-btn[aria-pressed=true]{color:var(--foreground);background:color-mix(in srgb,var(--foreground) 9%,transparent)}
-.sc-stage{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius,10px);background:var(--card);cursor:grab;touch-action:none}
+.sc-stage{position:relative;overflow:clip;border:1px solid var(--border);border-radius:var(--radius,10px);background:var(--card);cursor:grab;touch-action:none}
 .sc-stage.drag{cursor:grabbing}
-.sc-pan{transform-origin:0 0;padding:12px}
-.sc-drawer{margin-top:8px;border:1px solid var(--border);border-radius:var(--radius,10px);background:var(--card);padding:12px 14px;display:grid;gap:10px}
-.sc-drawer-hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.sc-drawer-title{font-size:13.5px;font-weight:650;letter-spacing:-0.01em;margin:0}
+.sc-pan{transform-origin:0 0;padding:12px;user-select:none}
+.sc-card{position:absolute;width:min(320px,100% - 16px);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;cursor:auto;border:1px solid var(--border);border-radius:var(--radius,10px);background:var(--popover,var(--card,Canvas));box-shadow:0 3px 16px #0002}
+.sc-card:not([hidden]){display:grid;gap:8px;padding:0 12px 12px}
+.sc-head{position:sticky;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:10px 28px 0 0;background:inherit}
+.sc-head h3{font-size:13.5px;font-weight:650;letter-spacing:-0.01em;margin:0 auto 0 0}
+.sc-close{position:absolute;top:9px;right:0;border:0;background:none;color:inherit;font-size:18px;cursor:pointer;padding:0;min-width:24px;height:24px}
+.sc-close:hover{background:var(--secondary);border-radius:var(--radius,6px)}
 .sc-badge{font:500 10.5px/16px var(--font-mono,ui-monospace,monospace);padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--secondary);color:var(--muted-foreground)}
 .sc-summary{margin:0;color:var(--muted-foreground);font-size:12.5px;line-height:1.5}
 .sc-summary strong,.sc-meta-v strong{color:var(--foreground);font-weight:600}
 .sc-summary code,.sc-meta-v code{font:11px/1.3 var(--font-mono,ui-monospace,monospace);padding:1px 5px;border-radius:4px;background:var(--code-background,var(--secondary));color:var(--foreground)}
 .sc-meta{display:grid;gap:6px;border-top:1px solid var(--border);padding-top:8px}
-.sc-meta-row{display:grid;grid-template-columns:minmax(100px,150px) 1fr;gap:8px;font-size:12px}
+.sc-meta-row{display:grid;grid-template-columns:minmax(0,30%) 1fr;gap:8px;font-size:12px}
 .sc-meta-k{color:var(--muted-foreground);font-weight:500}
 .sc-meta-v{color:var(--foreground)}
 .sc-tabs{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--border);padding-top:8px}
@@ -103,8 +106,8 @@ body{margin:0;font:12.5px/1.45 var(--font-sans,system-ui,-apple-system,sans-seri
 .sc-next-lbl{font-size:11px;color:var(--muted-foreground);margin-right:2px}
 .sc-chip{all:unset;padding:2px 9px;border-radius:999px;border:1px solid var(--border);background:var(--secondary);color:var(--foreground);font:11px/18px var(--font-mono,ui-monospace,monospace);cursor:pointer}
 .sc-chip:hover{border-color:var(--primary);color:var(--primary)}
-.sc-tip{color:var(--muted-foreground);font-size:12px;display:flex;align-items:center;gap:8px}
-.sc-tip b{font:600 11px/1 var(--font-mono,ui-monospace,monospace);color:var(--foreground)}
+.sc-tip{margin-top:6px;color:var(--muted-foreground);font-size:11.5px}
+.sc-btn:focus-visible,.sc-card button:focus-visible,.pele [data-clickable]:focus-visible{outline:2px solid var(--ring,Highlight);outline-offset:2px}
 @media (max-width:480px){.sc-meta-row{grid-template-columns:1fr;gap:2px}}
 .pele{
   --pele-bg:var(--card);
@@ -151,14 +154,17 @@ body{margin:0;font:12.5px/1.45 var(--font-sans,system-ui,-apple-system,sans-seri
   <button class="sc-btn" data-z="-">−</button>
   <button class="sc-btn" data-z="+">+</button>
 </div>
-<div class="sc-stage" id="stage"><div class="sc-pan" id="pan">${svg}</div></div>
-${hasItems ? '<div class="sc-drawer" id="drawer"></div>' : ""}
+<div class="sc-stage" id="stage">
+  <div class="sc-pan" id="pan">${svg}</div>
+  ${hasItems ? '<div class="sc-card" id="card" role="dialog" aria-labelledby="card-title" hidden></div>' : ""}
+</div>
+${hasItems ? '<div class="sc-tip">Click for details · Drag to pan</div>' : ""}
 <script>
 const ITEMS = ${escapeJsonScript(spec.items)};
 const INITIAL = ${escapeJsonScript(spec.initial)};
 const stage = document.getElementById('stage');
 const pan = document.getElementById('pan');
-const drawer = document.getElementById('drawer');
+const card = document.getElementById('card');
 const svg = pan.querySelector('svg');
 const [, , vw, vh] = svg.getAttribute('viewBox').trim().split(/\\s+/).map(Number);
 let z = 1, tx = 0, ty = 0, fitMode = true, drag = null;
@@ -172,14 +178,24 @@ function fmt(s) {
     .replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>');
 }
 
-function apply() {
-  const w = Math.max(stage.clientWidth - 24, 200);
-  if (fitMode) { z = Math.min(1, w / vw); tx = (w - vw * z) / 2; ty = 0; }
-  svg.style.width = vw + 'px';
-  svg.style.height = vh + 'px';
-  svg.style.maxWidth = 'none';
+// The host measures the frame once. Zoom and pan only transform its contents.
+const fitWidth = () => Math.min(1, (stage.clientWidth - 24) / vw);
+stage.style.height = Math.max(card ? 280 : 0, Math.ceil(vh * fitWidth()) + 26) + 'px';
+const frameBottom = stage.getBoundingClientRect().bottom;
+svg.style.width = vw + 'px';
+svg.style.height = vh + 'px';
+svg.style.maxWidth = 'none';
+function transform() {
   pan.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + z + ')';
-  stage.style.height = (fitMode ? Math.round(vh * z + 26) : Math.min(Math.max(Math.round(vh * z + 26), 240), 900)) + 'px';
+}
+function apply(reveal = false) {
+  if (fitMode) {
+    z = Math.min(fitWidth(), (stage.clientHeight - 24) / vh);
+    tx = (stage.clientWidth - (vw + 24) * z) / 2;
+    ty = 12 * (1 - z);
+  }
+  transform();
+  if (anchor) placeCard(reveal);
   document.querySelector('[data-z="fit"]').ariaPressed = String(fitMode);
   document.querySelector('[data-z="1"]').ariaPressed = String(!fitMode && Math.abs(z - 1) < 0.01);
 }
@@ -190,33 +206,58 @@ document.querySelectorAll('.sc-btn').forEach((b) => b.addEventListener('click', 
   else if (a === '1') { fitMode = false; z = 1; tx = 0; ty = 0; }
   else if (a === '+') { fitMode = false; z = Math.min(2.4, z * 1.25); }
   else if (a === '-') { fitMode = false; z = Math.max(0.3, z / 1.25); }
-  apply();
+  apply(true);
 }));
 
+let dragged = false;
 stage.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('[data-clickable="1"]')) return;
-  drag = { x: e.clientX - tx, y: e.clientY - ty };
-  stage.classList.add('drag');
-  stage.setPointerCapture(e.pointerId);
+  if (card?.contains(e.target) || e.button !== 0 || !e.isPrimary) return;
+  dragged = false;
+  drag = { x: e.clientX, y: e.clientY, tx, ty };
+  e.target.setPointerCapture(e.pointerId);
 });
 stage.addEventListener('pointermove', (e) => {
-  if (!drag) return;
+  if (!drag || !e.isPrimary) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!dragged && Math.hypot(dx, dy) < 4) return;
+  dragged = true;
+  stage.classList.add('drag');
   fitMode = false;
-  tx = e.clientX - drag.x;
-  ty = e.clientY - drag.y;
+  tx = drag.tx + dx;
+  ty = drag.ty + dy;
   apply();
 });
-stage.addEventListener('pointerup', () => { drag = null; stage.classList.remove('drag'); });
+stage.addEventListener('lostpointercapture', () => { drag = null; stage.classList.remove('drag'); });
+stage.addEventListener('click', (e) => {
+  if (!dragged) closeCard();
+});
 
 // Map item keys -> matching SVG elements (nodes, clusters, edges + their labels).
 const keyToEls = new Map();
+// A Next destination may have a diagram label but no item of its own.
+for (const item of Object.values(ITEMS)) {
+  for (const [key] of item.next || []) ITEMS[key] ??= { title: key };
+}
 const addBind = (key, el) => {
   if (!ITEMS[key]) return;
   el.setAttribute('data-clickable', '1');
   const list = keyToEls.get(key) || [];
   list.push(el);
   keyToEls.set(key, list);
-  el.addEventListener('click', (e) => { e.stopPropagation(); selectKey(key); });
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', ITEMS[key].title || key);
+  el.setAttribute('aria-haspopup', 'dialog');
+  const toggle = () => activeKey === key ? closeCard() : openCard(key, el);
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!dragged || !e.detail) toggle();
+  });
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    if (!e.repeat) toggle();
+  });
 };
 
 svg.querySelectorAll('.pele-node, .pele-cluster').forEach((el) => {
@@ -247,22 +288,62 @@ svg.querySelectorAll('.pele-edge').forEach((edge) => {
     hit.setAttribute('class', 'sc-hit');
     edge.appendChild(hit);
   }
-  addBind(key, edge);
   if (lbl) addBind(key, lbl.el);
+  addBind(key, edge);
 });
 
-let activeKey = null;
-let activeTab = 0;
+let activeKey = null, anchor = null;
+const clamp = (x, min, max) => Math.max(min, Math.min(x, max));
 
-function renderDrawer() {
-  if (!drawer) return;
-  if (!activeKey || !ITEMS[activeKey]) {
-    drawer.innerHTML = '<div class="sc-tip"><b>Inspect</b><span>Click any state or transition arrow to view rules, variants, and next steps · drag to pan when zoomed</span></div>';
-    return;
+function placeCard(reveal) {
+  const gap = 8, w = stage.clientWidth, h = stage.clientHeight;
+  const stageRect = stage.getBoundingClientRect();
+  // Keep the label clear even when the arrow itself was clicked.
+  const path = anchor.getBoundingClientRect();
+  const label = anchor.matches('.pele-edge') && edgeLabelsById.get(anchor.dataset.id)?.el;
+  const r = label ? label.getBoundingClientRect() : path;
+  if (label) {
+    const left = Math.min(path.left, r.left), top = Math.min(path.top, r.top);
+    r.width = Math.max(path.right, r.right) - left;
+    r.height = Math.max(path.bottom, r.bottom) - top;
+    r.x = left;
+    r.y = top;
   }
+  let x = r.left - stageRect.left - stage.clientLeft;
+  let y = r.top - stageRect.top - stage.clientTop;
+  const startX = x, startY = y;
+  if (reveal) {
+    x = clamp(x, gap, w - r.width - gap);
+    y = clamp(y, gap, h - r.height - gap);
+  }
+  const width = card.offsetWidth;
+  const right = x + r.width + gap, left = x - gap - width;
+  const beside = w > 480 && (right + width <= w - gap || left >= gap);
+  const below = y + r.height / 2 < h / 2;
+  // A zoomed composite can fill the stage. Leave room for a scrollable card.
+  if (!beside) {
+    y = below ? Math.min(y, h - r.height - 96 - 2 * gap) : Math.max(y, 96 + 2 * gap);
+  }
+  if (x !== startX || y !== startY) {
+    fitMode = false;
+    tx += x - startX;
+    ty += y - startY;
+    transform();
+  }
+  const space = beside ? h : below ? h - y - r.height : y;
+  card.style.maxHeight = Math.min(440, space - 2 * gap) + 'px';
+  const height = card.offsetHeight;
+  const cx = beside ? (left >= gap ? left : right) : x + (r.width - width) / 2;
+  const cy = beside ? y + (r.height - height) / 2 : below ? y + r.height + gap : y - gap - height;
+  card.style.left = clamp(cx, gap, w - width - gap) + 'px';
+  card.style.top = clamp(cy, gap, h - height - gap) + 'px';
+}
+
+function renderCard(activeTab = 0) {
   const it = ITEMS[activeKey];
-  let out = '<div class="sc-drawer-hd"><h3 class="sc-drawer-title">' + esc(it.title || activeKey) + '</h3>' +
-    (it.badge ? '<span class="sc-badge">' + esc(it.badge) + '</span>' : '') + '</div>';
+  let out = '<div class="sc-head"><h3 id="card-title">' + esc(it.title || activeKey) + '</h3>' +
+    (it.badge ? '<span class="sc-badge">' + esc(it.badge) + '</span>' : '') +
+    '<button class="sc-close" aria-label="Close details">×</button></div>';
   if (it.summary) out += '<p class="sc-summary">' + fmt(it.summary) + '</p>';
   if (Array.isArray(it.meta) && it.meta.length) {
     out += '<div class="sc-meta">' + it.meta.map(([k, v]) =>
@@ -286,28 +367,52 @@ function renderDrawer() {
       '<button class="sc-chip" data-jump="' + esc(target) + '">' + esc(label) + '</button>'
     ).join('') + '</div>';
   }
-  drawer.innerHTML = out;
-  drawer.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
-    activeTab = Number(b.dataset.tab);
-    renderDrawer();
-  }));
-  drawer.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => {
-    selectKey(b.dataset.jump);
-  }));
+  card.innerHTML = out;
 }
 
-function selectKey(key) {
+function highlight(key) {
   svg.querySelectorAll('.sel').forEach((el) => el.classList.remove('sel'));
-  activeKey = key;
-  activeTab = 0;
   for (const el of keyToEls.get(key) || []) el.classList.add('sel');
-  renderDrawer();
 }
 
-addEventListener('resize', () => { if (fitMode) apply(); });
+function openCard(key, target = keyToEls.get(key)?.[0]) {
+  if (!target) return;
+  activeKey = key;
+  anchor = target;
+  highlight(key);
+  renderCard();
+  card.hidden = false;
+  card.scrollTop = 0;
+  apply(true);
+  card.querySelector('.sc-close').focus({ preventScroll: true });
+}
+
+function closeCard() {
+  if (!anchor) return;
+  card.hidden = true;
+  highlight(null);
+  anchor.focus({ preventScroll: true });
+  anchor = activeKey = null;
+}
+
+card?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.tab != null) {
+    renderCard(Number(b.dataset.tab));
+    placeCard(false);
+    card.querySelector('[aria-selected=true]').focus({ preventScroll: true });
+  } else if (b.dataset.jump) openCard(b.dataset.jump);
+  else closeCard();
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCard(); });
+addEventListener('resize', () => {
+  stage.style.height = frameBottom - stage.getBoundingClientRect().top + 'px';
+  apply(true);
+});
 apply();
-if (INITIAL && ITEMS[INITIAL]) selectKey(INITIAL);
-else renderDrawer();
+if (INITIAL) highlight(INITIAL);
 </script>
 </body>
 </html>`;
