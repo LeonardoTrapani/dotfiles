@@ -11,7 +11,7 @@ The scope is what the user names. Otherwise it is the branch diff from its merge
 
 ## Review
 
-The reviewer always comes from a different vendor than the writer: Opus, or GPT Astra when Claude wrote the code. When several vendors wrote it, review each part accordingly.
+The reviewer is Gemini Neon via Antigravity at high effort by default. It always comes from a different vendor than the writer, so it is Opus when Gemini wrote the code. When several vendors wrote it, review each part accordingly.
 
 Start one fresh high-effort reviewer in its own worktree, with the scope's uncommitted changes copied in. Give it the scope, the intent and this brief. If it is unavailable, ask the user for another vendor.
 
