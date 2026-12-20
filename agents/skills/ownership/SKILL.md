@@ -6,7 +6,7 @@ description: Trigger this if the user says “own it”, “have ownership” or
 In the main thread, run `orchestrate` first.
 
 1. Finish and push the change.
-2. Run `code-review` once, then fix and push what it proves.
+2. If relevant, run `code-review` once, then fix and push what it proves.
 3. Run `verify` on the head with those fixes.
 4. Open the PR ready for review with `pr`.
 5. Run `babysit` until it is ready to merge.
