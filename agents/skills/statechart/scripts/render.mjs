@@ -78,7 +78,7 @@ body{margin:0;font:12.5px/1.45 var(--font-sans,system-ui,-apple-system,sans-seri
 .sc-title{font-size:13px;font-weight:600;margin-right:auto;letter-spacing:-0.01em}
 .sc-btn{all:unset;padding:2px 8px;line-height:20px;border:1px solid var(--border);border-radius:var(--radius,6px);cursor:pointer;color:var(--muted-foreground);font-size:11.5px;user-select:none}
 .sc-btn:hover,.sc-btn[aria-pressed=true]{color:var(--foreground);background:color-mix(in srgb,var(--foreground) 9%,transparent)}
-.sc-stage{position:relative;overflow:clip;border:1px solid var(--border);border-radius:var(--radius,10px);background:var(--card);cursor:grab;touch-action:none}
+.sc-stage{position:relative;overflow:clip;border:1px solid var(--border);border-radius:var(--radius,10px);background:var(--card);cursor:grab;touch-action:pan-x pan-y}
 .sc-stage.drag{cursor:grabbing}
 .sc-pan{transform-origin:0 0;padding:12px;user-select:none}
 .sc-card{position:absolute;width:min(320px,100% - 16px);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;cursor:auto;border:1px solid var(--border);border-radius:var(--radius,10px);background:var(--popover,var(--card,Canvas));box-shadow:0 3px 16px #0002}
@@ -210,9 +210,22 @@ document.querySelectorAll('.sc-btn').forEach((b) => b.addEventListener('click', 
 }));
 
 let dragged = false;
+// A finger moves the chart only while more of it lies that way. Otherwise it scrolls the page.
+let touchPans = null;
+const spareX = () => stage.clientWidth - (vw + 24) * z;
+const spareY = () => stage.clientHeight - (vh + 24) * z;
+const hasMore = (d, at, spare) => d > 0 ? at < -1 : at > spare + 1;
+const canPan = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? hasMore(dx, tx, spareX()) : hasMore(dy, ty, spareY());
+const within = (v, start, spare) => Math.min(Math.max(v, Math.min(start, spare)), Math.max(start, 0));
+stage.addEventListener('touchmove', (e) => {
+  if (!drag || e.touches.length !== 1) return;
+  touchPans ??= canPan(e.touches[0].clientX - drag.x, e.touches[0].clientY - drag.y);
+  if (touchPans) e.preventDefault();
+}, { passive: false });
 stage.addEventListener('pointerdown', (e) => {
   if (card?.contains(e.target) || e.button !== 0 || !e.isPrimary) return;
   dragged = false;
+  touchPans = null;
   drag = { x: e.clientX, y: e.clientY, tx, ty };
   e.target.setPointerCapture(e.pointerId);
 });
@@ -220,11 +233,13 @@ stage.addEventListener('pointermove', (e) => {
   if (!drag || !e.isPrimary) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (!dragged && Math.hypot(dx, dy) < 4) return;
+  const touch = e.pointerType === 'touch';
+  if (touch && !(touchPans ??= canPan(dx, dy))) return;
   dragged = true;
   stage.classList.add('drag');
   fitMode = false;
-  tx = drag.tx + dx;
-  ty = drag.ty + dy;
+  tx = touch ? within(drag.tx + dx, drag.tx, spareX()) : drag.tx + dx;
+  ty = touch ? within(drag.ty + dy, drag.ty, spareY()) : drag.ty + dy;
   apply();
 });
 stage.addEventListener('lostpointercapture', () => { drag = null; stage.classList.remove('drag'); });
