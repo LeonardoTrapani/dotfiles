@@ -9,4 +9,4 @@ You orchestrate. Writers write all the code, fixes included.
 - **Who writes.** The `swarm` when asked. Otherwise GPT Astra for UI and frontend and Gemini Neon via Antigravity for the rest, with Opus only when Neon is out of quota. Ask the user if a writer is unavailable for another reason.
 - **Where it stops.** Relevant checks pass and the branch is pushed. Only `ownership` opens a PR.
 
-Claude children run on Datapizza's `claude-a`, and on `claude-b` only when it hits its limit. Use OpenAI children only for Astra writing UI, in `code-review` or in `council`.
+Claude children run on Datapizza's `claude-a`, and on `claude-b` only when it hits its limit. Use OpenAI children only for Astra writing UI and frontend, in `code-review` or in `council`.

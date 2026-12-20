@@ -11,7 +11,9 @@ The scope is what the user names. Otherwise it is the branch diff from its merge
 
 ## Review
 
-Start one fresh high-effort reviewer in its own worktree, Opus, or GPT Astra when Claude wrote the code, with the scope's uncommitted changes copied in. Give it the scope, the intent and this brief:
+Start one fresh high-effort reviewer in its own worktree, Opus, or GPT Astra when Claude wrote the code, with the scope's uncommitted changes copied in. Give it the scope, the intent and this brief. If it is unavailable, ask the user for another vendor.
+
+The brief:
 
 > Break this change. Prove each finding with a run against the real code, such as a failing test, a repro script, or command output that shows the wrong behavior. For a design or plan, run a prototype or probe the current tree. Keep repros in your own worktree. Report each finding with a title, the exact command, the output it printed, and the output the intent requires. Leave out anything you did not run. That covers style, naming, structure, and risks that need a future change to matter. No findings is a valid result.
 
