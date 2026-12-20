@@ -55,6 +55,11 @@ const SHOWN = DECISIONS.map(d => { const no = d.no ?? next++; return { w: 300, .
   .filter(d => !PICK || Object.keys(d.versions).some(k => k != 'Today'));
 const crop = (d, html) => `<div class=crop><div>${html}</div></div>`;
 const does = (r, k) => r.does ? `↓ ${typeof r.does == 'string' ? r.does : r.does[k]}` : '';
+function advisorColor(label) {
+  let hash = 0;
+  for (const c of label) hash = (hash * 31 + c.codePointAt(0)) >>> 0;
+  return `hsl(${hash * 137 % 360} 70% 73%)`;
+}
 // A card is one grid, columns being versions, so its rows scroll together and each row's labels, crops and notes line up.
 function card(d, no) {
   const V = Object.entries(d.versions).sort(([a], [b]) => (a == 'Today') - (b == 'Today'), 0), rows = d.rows || [{}];
@@ -68,7 +73,7 @@ function card(d, no) {
     const chip = k => k == 'Today' || k == 'After' ? '' : `<b>${k}</b>`, cls = k => `v${on(k) ? ' on' : ''}${d.pick == k ? ' sug' : ''}`;
     const note = ([k, v], c, row) => `<div class="${cls(k)}"${select(k)} data-v="${k}" style="grid-area:${row}/${c + 1}/span 2"><div class=vh>${chip(k)}<span>${v.label}</span></div></div>`;
     const cell = ([k, v], c) => `<div class="${cls(k)}"${select(k)} data-v="${k}" style="grid-area:${at}/${c + 1}/span ${span}">
-      <div class=vh>${chip(k)}<span>${i == 0 ? v.label : ''}${!shared && r.does ? ` <i>${does(r, k)}</i>` : ''}</span>${i == 0 ? (v.by || []).map(m => `<span class=by style="background:${/^(Fable|Opus|Sonnet)/.test(m) ? '#d97757' : /^DeepSeek/.test(m) ? '#4d6bfe' : '#f4f4f4'}" title="${m}">${m[0]}</span>`).join('') : ''}</div>
+      <div class=vh>${chip(k)}<span>${i == 0 ? v.label : ''}${!shared && r.does ? ` <i>${does(r, k)}</i>` : ''}</span>${i == 0 ? (v.by || []).map(m => `<span class=by style="background:${advisorColor(m)}" title="${m}">${m[0]}</span>`).join('') : ''}</div>
       ${crop(d, v.crops[i])}</div>`;
     return head + (same ? `<div class="v all" style="grid-row:${at}/span 2"><div class=vh><i>Same in every version</i></div>${crop(d, V[0][1].crops[i])}</div>`
       + (last ? V.map((e, c, _, row = g) => note(e, c, row)).join('') + (take(2), '') : '') : V.map(cell).join(''))
@@ -127,7 +132,7 @@ new ResizeObserver(() => parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifi
 <script>
 /* CARDS. Copy this file to the scratchpad once per thread, read and edit only this script (and APP_CSS's tokens outside Dual). Each open question is a card, carried over whole.
    {name, versions, pick, w = 300, rows, no}: pick, your recommendation, shows amber; no keeps a carried-over card's number.
-   versions {a, b…, Today} or {After, Today}: {crops, label, by}. Today: a screenshot img of the running app, fault marked. label: only what crops can't show. by: advisors who picked it, ['Opus', 'Neon'].
+   versions {a, b…, Today} or {After, Today}: {crops, label, by}. Today: a screenshot img of the running app, fault marked. label: only what crops can't show. by: advisors who picked it, ['Advisor A', 'Advisor B'].
    crops    html, or one per row; drawn w px wide in the app's look with real data. Classes: ctx dims context; add, chg, del, tap mark the difference. Code lines start + or -.
    rows     a flow: [{does: ''}, {does: 'tap Rename'}]; does may be {Today, a} when it differs.
    Kit      ic(name) · row(icon, label, end, cls) · btn(cls, icon, label) · code(lines) · flow(steps, {index: cls}). Classes: row tb btn prim ghost iconly pop m sp lbl.
@@ -137,7 +142,7 @@ const DECISIONS = [{
   name: 'Rename a project', pick: 'a',
   versions: {
     Today: { label: 'menu, Settings, dialog', crops: `<div class=tb><span class=lbl>Atlas</span><span class="btn ghost iconly tap">${ic('Dots')}</span></div><div class=pop><div class=m>Settings</div><div class=m>Archive</div></div>${row('', 'Owner', '<span class=m>Leo</span>', 'ctx')}` },
-    a: { label: 'Edit the title in place', by: ['Neon'], crops: `<div class=tb><span class="lbl add">Atlas|</span><span class="btn prim">Save</span></div>${row('', 'Owner', '<span class=m>Leo</span>', 'ctx')}` },
+    a: { label: 'Edit the title in place', by: ['Advisor A'], crops: `<div class=tb><span class="lbl add">Atlas|</span><span class="btn prim">Save</span></div>${row('', 'Owner', '<span class=m>Leo</span>', 'ctx')}` },
     b: { label: 'Rename in the menu', crops: `<div class=tb><span class=lbl>Atlas</span><span class="btn ghost iconly">${ic('Dots')}</span></div><div class=pop><div class=chg>Rename</div><div class=m>Archive</div></div>${row('', 'Owner', '<span class=m>Leo</span>', 'ctx')}` },
   },
 }];

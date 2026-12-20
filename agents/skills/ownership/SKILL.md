@@ -3,9 +3,7 @@ name: ownership
 description: Trigger this if the user says “own it”, “have ownership” or “take ownership”, with “full” to also merge.
 ---
 
-Use `orchestrate` with an Opus orchestrator.
-
-It writes no code, fixes included. Unless `swarm` is used, the writer is Claude Opus 5.5 at high effort for all code, including UI, frontend and fixes. Ask if it is unavailable. Claude runs on Datapizza's `claude-a`, and on `claude-b` only when it hits its limit.
+Use `orchestrate`. The orchestrator writes no code. It delegates UI and frontend code to the UI writer model and all other code to the writer model, fixes included, unless `swarm` is used. Ask if a writer model is unavailable.
 
 1. Finish and push the change.
 2. If relevant, run `code-review` once, then fix and push what it proves.
