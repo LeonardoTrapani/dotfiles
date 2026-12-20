@@ -15,7 +15,7 @@ Never write your own polling or `sleep` loop. Use one watcher per PR:
   orchestrator hands the PR URL and head SHA to the main thread to watch.
 - **Outside T3 Code:** Run `scripts/pr-wait <pr> [--repo owner/name] [--until ready|green|any-change]`
   from this skill's directory (exit 0 = ready/merged, 1 = needs action, 2 = bad
-  input).
+  input). Use `--until green` unless Greptile or Macroscope reviews the repo.
 
 If a wake needs no action, end your turn silently (never post "still waiting").
 If watching fails on GitHub rate limits, check
@@ -41,7 +41,7 @@ when GraphQL is low.
 
 ## Base branch and merge
 
-- Run `git fetch` and check `main` before calling the PR ready or merging
+- Run `git fetch` and check the PR's base branch before calling the PR ready or merging
   (`watch_pull_request` alerts on conflicts, not `BEHIND`). Rebase if `BEHIND`,
   `DIRTY`, or if new base commits touch this PR's files.
 - If another PR makes this one obsolete, unwatch, report it, and ask before

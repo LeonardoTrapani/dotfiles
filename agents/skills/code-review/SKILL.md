@@ -17,7 +17,7 @@ Start one fresh high-effort Opus reviewer in its own worktree, with the scope's 
 
 ## Verify
 
-Rerun each finding's command. Keep a finding when the output shows the failure and the failure breaks the intent. Drop the rest. Merge findings that share a root cause.
+Rerun each finding's command in the reviewer's worktree. Keep a finding when the output shows the failure and the failure breaks the intent. Drop the rest. Merge findings that share a root cause.
 
 ## Output
 
