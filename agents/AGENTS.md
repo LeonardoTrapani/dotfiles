@@ -14,10 +14,9 @@
 
 ## Default models
 
-- **Orchestrator model** (`orchestrate`): Claude Opus.
-- **UI writer model**: GPT-6.3 Astra at high effort, for UI and frontend code, fixes included.
-- **Writer model**: Claude Opus 5.5 at high effort, for all other code, fixes included.
+- **Orchestrator model** (`orchestrate`): Claude Opus 5.6.
+- **Writer model**: Claude Opus 5.6 at high effort, for all code, UI and fixes included.
 - **Swarm writer model**: `deepseek-v4.1-flash` from the OpenCode Go catalog only, never pay-as-you-go, for all swarm code, UI and fixes included.
-- **Reviewer model**: Gemini Neon via Antigravity at high effort. It always comes from a different vendor than the code's writer, so it is Claude Opus 5.5 at high effort when Gemini wrote the code.
-- **Council models**: one flagship model from each of three providers at high effort: Claude Opus, GPT Astra and Gemini Neon, unless the user names others.
+- **Reviewer model**: Gemini Neon via Antigravity at high effort. It always comes from a different vendor than the code's writer, so it is Claude Opus 5.6 at high effort when Gemini wrote the code.
+- **Council models**: one flagship model from each of three providers at high effort: Claude Opus 5.6, GPT Astra and Gemini Neon, unless the user names others.
 - **Claude account**: every Claude role runs on Datapizza's `claude-a`, and on `claude-b` only when it hits its limit.
