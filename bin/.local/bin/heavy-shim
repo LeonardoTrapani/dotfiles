@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# heavy-shim: runs the real npm, npx, bun, bunx, pnpm, vp or tsrs through
+# `heavy --if-heavy`, so the tests, checks and builds they start wait for a slot.
+# Install by name:
+#   for n in npm npx bun bunx; do ln -s heavy-shim ~/.local/bin/$n; done
+# vp, vpx, vpr and tsrs run the project's own copy, from the nearest node_modules.
+# bun and bunx also run the version the nearest package.json pins in
+# `packageManager`, when mise has it installed, so nobody needs to put a bun
+# version and node_modules/.bin first on PATH, which skips the queue.
+name=${0##*/}
+if [ "$name" = heavy-shim ]; then echo "heavy-shim: call it through a link named after the command" >&2; exit 2; fi
+real=""
+
+case "$name" in
+  bun | bunx)
+    dir=$PWD
+    while [ -n "$dir" ]; do
+      if [ -r "$dir/package.json" ] &&
+        [[ "$(<"$dir/package.json")" =~ \"packageManager\"[[:space:]]*:[[:space:]]*\"bun@([0-9][0-9A-Za-z.-]*) ]]; then
+        real=${MISE_DATA_DIR:-$HOME/.local/share/mise}/installs/bun/${BASH_REMATCH[1]}/bin/$name
+        [ -x "$real" ] || real=""
+        break
+      fi
+      dir=${dir%/*}
+    done ;;
+  vp | vpx | vpr | tsrs)
+    dir=$PWD
+    while [ -n "$dir" ]; do
+      real=$dir/node_modules/.bin/$name
+      [ -x "$real" ] && break
+      real=""
+      dir=${dir%/*}
+    done ;;
+esac
+
+# Otherwise the next one on PATH that is not this script.
+if [ -z "$real" ]; then
+  while IFS= read -r real; do
+    [ "$real" -ef "${BASH_SOURCE[0]}" ] || break
+    real=""
+  done < <(type -ap "$name")
+fi
+if [ -z "$real" ]; then echo "$name: command not found" >&2; exit 127; fi
+
+heavy=$HOME/.local/bin/heavy
+[ -z "${HEAVY_SLOT:-}" ] && [ -x "$heavy" ] && exec "$heavy" --if-heavy "$real" "$@"
+exec "$real" "$@"
