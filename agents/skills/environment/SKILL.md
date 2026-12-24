@@ -34,7 +34,7 @@ Use the T3 browser, or the browser tool you drive best when it is unavailable.
 
 ## Searches
 
-Never run `find` or `grep -r` on `/` or a home folder: name the folder, or add `-maxdepth 4`.
+Never run `find` or `grep -r` on `/` or a home folder: name the folder, or give `find` a `-maxdepth 4`.
 
 ## Resources
 
