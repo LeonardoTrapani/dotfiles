@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# leftovers: list what old sessions left on this machine. It only reads: it never
+# stops, deletes or changes anything. Works on Linux and macOS.
+#
+#   leftovers [days]              dev servers, browsers, databases and containers
+#                                 running for more than <days> (default 3), and how
+#                                 many worktrees nobody touched in that time
+#   leftovers --worktrees [days]  also lists those worktrees, and marks the ones
+#                                 with uncommitted or unpushed work (slower)
+#
+# Worktrees are read from ~/.t3/worktrees/<project>/<name>, or $WORKTREES.
+set -u
+
+list=0
+case "${1:-}" in
+  --worktrees) list=1; shift ;;
+  -h | --help) sed -n '2,12s/^# \{0,1\}//p' "$0"; exit ;;
+esac
+days=${1:-3}
+case "$days" in '' | *[!0-9]*) echo "leftovers: <days> must be a whole number" >&2; exit 2 ;; esac
+
+echo "Processes older than $days days (one line per process group):"
+ps -U "$(id -u)" -xo pgid=,etime=,time=,rss=,args= | awk -v days="$days" '
+  # ps prints times as [[dd-]hh:]mm:ss
+  function secs(t,  d, p, n, i, s) {
+    d = 0; if (split(t, p, "-") == 2) { d = p[1]; t = p[2] }
+    n = split(t, p, ":"); s = 0; for (i = 1; i <= n; i++) s = s * 60 + p[i]
+    return d * 86400 + s
+  }
+  {
+    name = $5; sub(/.*\//, "", name)
+    if (name !~ /^(node|bun|deno|python[0-9.]*|ruby|java|workerd|esbuild|postgres|redis-server|chrome|chromium|chrome-headless-shell|vite|next-server)/) next
+    age = secs($2); g = $1; rss[g] += $4; cpu[g] += secs($3)
+    if (age > old[g]) { old[g] = age; $1 = $2 = $3 = $4 = ""; sub(/^ +/, ""); cmd[g] = substr($0, 1, 110) }
+  }
+  END {
+    for (g in old) if (old[g] > days * 86400) {
+      n++; mb += rss[g] / 1024
+      printf "  %4d days  %6d MB  %7.1f CPU-h  pgid %-8s %s\n", old[g] / 86400, rss[g] / 1024, cpu[g] / 3600, g, cmd[g] | "sort -rn"
+    }
+    close("sort -rn"); printf "  %d group(s), %d MB\n", n, mb
+  }'
+
+if command -v docker >/dev/null && docker info >/dev/null 2>&1; then
+  cutoff=$(date -v-"${days}"d +%Y-%m-%dT%H:%M:%S 2>/dev/null || date -d "$days days ago" +%Y-%m-%dT%H:%M:%S)
+  echo "Containers running since before $cutoff:"
+  ids=$(docker ps -q)
+  [ -n "$ids" ] && docker inspect -f '{{.State.StartedAt}} {{.Name}} {{.Config.Image}}' $ids |
+    awk -v cutoff="$cutoff" '$1 < cutoff { n++; print "  " substr($1, 1, 10), substr($2, 2), $3 } END { print "  " n + 0 " of " NR " running" }'
+fi
+
+root=${WORKTREES:-$HOME/.t3/worktrees}
+total=0 idle=0 modules=0 rows=""
+for tree in "$root"/*/*/; do
+  tree=${tree%/}
+  [ -e "$tree/.git" ] || continue
+  total=$((total + 1))
+  dir=$tree/.git
+  [ -f "$dir" ] && dir=$(sed -n 's/^gitdir: //p' "$dir")
+  # Used recently: a commit, checkout or staged change in the last <days> days.
+  [ -n "$(find "$dir/index" "$dir/logs/HEAD" -mtime -"$days" 2>/dev/null)" ] && continue
+  idle=$((idle + 1))
+  [ -d "$tree/node_modules" ] && modules=$((modules + 1))
+  [ "$list" = 1 ] || continue
+  state=""
+  [ -n "$(git --no-optional-locks -C "$tree" status --porcelain 2>/dev/null | head -1)" ] && state="uncommitted "
+  [ -n "$(git -C "$tree" log -1 --format=%h HEAD --not --remotes 2>/dev/null)" ] && state="${state}unpushed"
+  rows="$rows  ${tree#"$root"/}  ${state:-clean and pushed}"$'\n'
+done
+echo "Worktrees in $root untouched for $days days: $idle of $total, $modules with node_modules"
+printf %s "$rows"
