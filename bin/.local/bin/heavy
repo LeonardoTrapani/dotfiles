@@ -29,19 +29,34 @@ slot_count() {
 }
 
 # Task names that build, check or test, alone or after `pkg#` or `group:`.
-# A watcher never ends, so it must not hold a slot.
+# A watcher never ends, so it must not hold a slot. `test-server.ts` is a file.
 heavy_task() {
+  [[ "$1" =~ \.[cm]?[jt]sx?$ ]] && return 1
   [[ "$1" =~ (^|[:-])watch($|[:-]) ]] && return 1
   [[ "$1" =~ (^|[#:])(build|check|lint|test|fix|typecheck|pack|prepare|codegen|generate|knip|integrity)($|[:-]) ]]
+}
+
+# Does any argument keep the command running until someone stops it?
+watches() {
+  local arg
+  for arg in "$@"; do
+    case "$arg" in --watch | --watch=true | --watchAll | --hot | --ui) return 0 ;; esac
+  done
+  return 1
 }
 
 # Is "<command> <args>" heavy? Reads the subcommand past leading options.
 is_heavy() {
   local name; name=$(basename "$1"); name=${name%@*}; shift # npx takes tool@version
   local arg sub="" skip=0 args=() valued="-C --cwd --dir --filter -F"
+  watches "$@" && return 1
   case "$name" in
-    tsrs | tsc | tsgo | vitest)
-      for arg in "$@"; do case "$arg" in -w | --watch) return 1 ;; esac; done
+    tsrs | tsc | tsgo)
+      for arg in "$@"; do [ "$arg" = -w ] && return 1; done
+      return 0 ;;
+    vitest)
+      for arg in "$@"; do case "$arg" in -w | watch | dev) return 1 ;; run | --run) return 0 ;; esac; done
+      [ -t 1 ] && return 1 # bare `vitest` in a terminal watches
       return 0 ;;
     node) for arg in "$@"; do [ "$arg" = --test ] && return 0; done; return 1 ;;
     vpr) for arg in "$@"; do heavy_task "$arg" && return 0; done; return 1 ;;
@@ -50,7 +65,9 @@ is_heavy() {
     npx | bunx) valued="-p --package" ;;
     bun) valued="--cwd --filter -F --env-file -c --config -r --preload" ;;
     playwright) [ "${1:-}" = test ]; return ;;
-    vite) [ "${1:-}" = build ]; return ;;
+    vite)
+      for arg in "$@"; do [ "$arg" = -w ] && return 1; done
+      [ "${1:-}" = build ]; return ;;
     *) return 1 ;;
   esac
   for arg in "$@"; do
@@ -69,10 +86,13 @@ is_heavy() {
   case "$name:$sub" in
     npx:* | bunx:*) [ -n "$sub" ] && is_heavy "$sub" "${args[@]+"${args[@]}"}" ;;
     npm:exec | npm:x | bun:x) [ "${#args[@]}" -gt 0 ] && is_heavy npx "${args[@]}" ;;
-    npm:test | npm:t | npm:tst | bun:test | bun:build) return 0 ;;
+    npm:test | npm:t | npm:tst | bun:build) return 0 ;;
+    bun:test)
+      for arg in "${args[@]+"${args[@]}"}"; do [ "$arg" = -w ] && return 1; done
+      return 0 ;;
     vp:test)
       for arg in "${args[@]+"${args[@]}"}"; do
-        case "$arg" in --watch | -w) return 1 ;; run | --run) return 0 ;; esac
+        case "$arg" in -w | watch) return 1 ;; run | --run) return 0 ;; esac
       done
       [ -t 1 ] && return 1 # bare `vp test` in a terminal watches
       return 0 ;;
@@ -120,7 +140,7 @@ case "${1:-}" in
   --if-heavy)
     shift
     if [ -n "${HEAVY_SLOT:-}" ] || ! is_heavy "$@"; then exec "$@"; fi ;;
-  -h | --help | "") sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit ;;
+  -h | --help | "") awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit ;;
 esac
 
 # Already inside a slot, the queue is off, or there is no flock (macOS): run now.
