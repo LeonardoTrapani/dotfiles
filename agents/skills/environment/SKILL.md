@@ -32,6 +32,10 @@ Share a link only after its pages, assets and API calls load.
 
 Use the T3 browser, or the browser tool you drive best when it is unavailable.
 
+## Searches
+
+Never run `find` or `grep -r` on `/` or a home folder: name the folder, or add `-maxdepth 4`.
+
 ## Resources
 
 `dev-vps` is shared with other threads. Tests, checks, builds and commit hooks run through `vp`, `tsrs` or `pnpm` queue for a machine-wide slot on their own, so don't check resources or pace them yourself; a `heavy:` line means the command is waiting its turn, not hung. Run any other heavy command, such as `node --test`, as `heavy <command>`. Stop only processes this thread started.
