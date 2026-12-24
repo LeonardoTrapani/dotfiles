@@ -132,7 +132,7 @@ case "${1:-}" in
   --if-heavy)
     shift
     if [ -n "${HEAVY_SLOT:-}" ] || ! is_heavy "$@"; then exec "$@"; fi ;;
-  -h | --help | "") sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit ;;
+  -h | --help | "") awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit ;;
 esac
 
 # Already inside a slot, the queue is off, or there is neither flock nor perl: run now.
