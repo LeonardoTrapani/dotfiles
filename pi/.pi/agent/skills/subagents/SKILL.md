@@ -7,58 +7,54 @@ description: invoke this skill when the user asks you to use subagents
 
 Each subagent is headless, has its own context window, cannot see the parent conversation, cannot ask the user, and cannot spawn subagents or workflows. Give every child a self-contained prompt with paths, constraints, and the expected report.
 
-## Pi Harness
+## Choose a model
 
-**Harness:** `pi`
-**Prompt nicknames:** “pi”, “pi agent”, “pi subagent”
-**Best default:** Use when the user does not request another harness. It inherits the parent model and thinking level when `model` or `reasoning_effort` is omitted.
+The Pi main thread orchestrates because headless Pi children cannot
+delegate. Any main model is fine, so do not ask to switch. Write no code
+in the orchestrator and route every code change, including fixes, to
+implementer children. Always select a model explicitly, including for
+workflow `agent()` calls. An omitted model can inherit the parent model.
 
-Do not use models from the Anthropic provider even if one appears in the model list.
+- Gemini 4 Neon via Antigravity writes non-UI code. Opus writes instead
+  only when Neon runs out of tokens or quota. If Neon is unavailable for
+  any other reason, report the gap and ask who should write.
+- GPT-6.3 Astra writes UI and frontend code. This is the only permitted use
+  of an OpenAI or Codex child. If Astra is unavailable, report the gap and
+  ask who should write the UI.
+- Claude Haiku 5.5 handles bulk read-only searches across repos, logs and
+  docs. Non-implementation tasks go to Opus.
+- Independent review always uses a different vendor from the writer. Never
+  review in the main thread except in a user-requested `council`.
+  Otherwise, run review in a fresh child separate from the orchestrator.
+  Claude Opus 5.5 reviews Neon, Astra and human work. One independent
+  reviewer verifies the integrated outcome. Split mixed authorship only
+  when writers need different reviewers. Neon and Astra both go to Opus, so
+  keep them together. When Opus wrote after Neon ran out of tokens or
+  quota, Astra is the reviewer. Report that conflict with the OpenAI child
+  rule and ask for an exception before launching Astra. When mixed
+  authorship needs different reviewers, also name who verifies the
+  integrated outcome. If the assigned reviewer is unavailable, report the
+  gap and ask before substituting.
 
-Pi can use any model shown by `pi --list-models`. Prefer `provider/model-id`; a bare model id only works when unambiguous. Common picks in this environment:
+Claude uses `claude-a` (Claude Datapizza, `~/.claude-a`). Only use `claude-b`
+when `claude-a` hits its five-hour or weekly limit.
 
-| Model                            | Recommended effort |
-| -------------------------------- | ------------------ |
-| inherited parent model (default) | inherited          |
-| `openai-codex/gpt-5.6-sol`       | `high`             |
-| `openai-codex/gpt-5.6-terra`     | `high`             |
-| `opencode/claude-fable-5`        | `medium`           |
+- The `claude` harness inherits the Pi process's Claude account.
+  `subagent_spawn` cannot switch accounts. Use it only when the process
+  already has the required account.
+- The `codex` harness is only for UI and frontend tasks on GPT-6.3 Astra,
+  unless the user approves a review exception. Tell Codex children not to
+  spawn agents, because the Codex backend does not block it.
+- The `pi` harness and workflow `agent()` calls use Pi providers. Check
+  `pi --list-models` and specify the provider and model. For Claude, the
+  provider must be configured for the required account.
 
-**Thinking budgets:** `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. These map directly to pi thinking levels.
-
-## Claude Code Harness
-
-**Harness:** `claude`
-**Prompt nicknames:** “claude”, “Claude Code”, “claude agent”, “claude subagent”, "cc"
-**Best default:** use the latest fable model on high reasoning. Do not default to anything else, if the user does not specify, use fable.
-
-| Model hint | Model               | Recommended effort |
-| ---------- | ------------------- | ------------------ |
-| `fable`    | latest Claude Fable | `high`             |
-
-**Thinking budgets:** `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. The extension maps these to Claude thinking-token budgets: 0, 1,024, 4,096, 10,000, 16,000, 32,000, and 63,999 tokens respectively.
-
-Requires Claude Code to be installed and authenticated.
-
-## Codex Harness
-
-**Harness:** `codex`
-**Prompt nicknames:** “codex”, “Codex CLI”, “codex agent”, “codex subagent”
-**Best default:** `gpt-5.6-sol` with `high` effort for coding work. Do not use anything other than sol unless the user specifically asks for it.
-
-| Model           | Recommended effort |
-| --------------- | ------------------ |
-| `gpt-5.6-sol`   | `high`             |
-| `gpt-5.6-terra` | `high`             |
-| `gpt-5.6-luna`  | `high`             |
-
-**Thinking budgets accepted by the extension:** `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. Codex maps these to the nearest effort supported by the selected model; `off`/`minimal` become `minimal`, while `max` becomes the highest extension-supported Codex effort.
-
-Requires the Codex CLI to be installed and authenticated.
+If the model or account is unavailable or unconfirmed, report the gap.
+Never fall back to the session default.
 
 ## Spawn and Manage
 
-Call `subagent_spawn` with a complete `prompt`, short `name`, chosen `harness`, and optional `working_dir`, `model`, and `reasoning_effort`. At most four subagents run concurrently.
+Call `subagent_spawn` with a complete `prompt`, short `name`, chosen `harness` and `model`, and optional `working_dir` and `reasoning_effort`. At most four subagents run concurrently.
 
 - `subagent_check({ id })`: peek without blocking.
 - `subagent_list()`: list all runs.

@@ -1,50 +1,60 @@
 ---
 name: pr
-description: Use when creating or updating a pull request or merge request, or writing its title or description.
+description: Use when creating or updating a PR or MR, including its title and description.
 ---
 
-Use this template for the body. If the repository has its own PR or MR template,
-fill that one instead and keep its required sections and checklists; mark an item
-complete only when its requirement has been met.
+Prefer a concise, human-readable title that explains why the change matters:
+
+BAD
+
+> ❌ perf(server): negotiate permessage-deflate on the websocket
+
+GOOD
+
+> ✅ perf(server): cut websocket frame size by 70%+ with gzipping
+
+Use the repository's template when it has one. Otherwise use this one:
 
 ```markdown
 ## Summary
 
-<one or two sentences: what changes for whom>
-
-<diagram, diff-sketch, tree or table>
-
-- <distinct change>
+<diagram, diff-sketch, or tree>
 
 ## Evidence
 
-- **Before:** <screenshot / recording / output / failing test>
-  **After:** <screenshot / recording / output / passing test>
+- **Before:** <screenshot/output/failing test run>
+  **After:** <screenshot/output/passing test run>
 
 ## Merge Danger
 
 **Door:** <one-way or two-way>
 
-<optional: why>
+<optional: description>
 
-**Blast Radius:** <one word>
+**Blast Radius:** <one-word description>
 
-<optional: who or what could break>
+<optional: potential ramifications of merge>
 ```
 
-Skip preambles and keep prose brief. Use the repository's domain language. Write
-for a reviewer who has not read the conversation, and describe the current head,
-not how the PR got there: no "now also", "updated" or "fixed review" narration.
+## Sections
 
-Add a section only for required migrations or production cutover steps, and put it
-before Merge Danger. Leave implementation walkthroughs, test-command lists, test
-counts, file inventories and generic caveats out.
+Skip all preambles and keep prose brief. Use the repository's domain language.
 
-## Summary
+### Summary
 
-Pick the smallest view that makes the key point clear. Use one, sometimes two; rarely more.
+Open with the problem in plain words, then the fix. Do not lead with an implementation inventory:
 
-- Logic or an algorithm as pseudocode:
+BAD
+
+> ❌ Removed implicit workspace carry-over from every "new thread" entry point (cmd+n / cmd+shift+o, sidebar v1/v2 buttons, command palette). Deleted buildContextualThreadOptions and startNewThreadInProjectFromContext.
+
+GOOD
+
+> ✅ My "new worktree" default was ignored when starting new threads on existing worktrees. Super unintuitive. Now your preferences always apply.
+
+Then pick the smallest view that makes the key point clear.
+
+- Show logic or an algorithm as pseudocode:
 
 ```text
 on(save)
@@ -54,7 +64,7 @@ on(save)
   return fresh result
 ```
 
-- Runtime control flow as a call tree:
+- Show runtime control flow as a call tree:
 
 ```text
 submitForm
@@ -64,7 +74,7 @@ submitForm
   navigateToSession
 ```
 
-- UI structure as a component tree, with the state and module boundaries that matter:
+- Show UI structure as a component tree, including state and module boundaries that matter:
 
 ```text
 <SessionPage> (apps/example/src/routes/session.tsx)
@@ -73,7 +83,7 @@ submitForm
     <RunSkillButton> (packages/ui)
 ```
 
-- File responsibility or a broad refactor as a shallow file tree:
+- Show file responsibility or a broad refactor as a shallow file tree:
 
 ```text
 src/
@@ -82,7 +92,7 @@ src/
 └── transport/      # sends API requests
 ```
 
-- Interaction, control flow or data flow between components with Mermaid:
+- Show component interaction, control flow, or data flow with Mermaid:
 
 ```mermaid
 sequenceDiagram
@@ -94,14 +104,46 @@ sequenceDiagram
     Daemon-->>UI: stream result
 ```
 
-- A changed behavior or contract as a before/after table:
+- Use `diff` when the point is what changes and the surrounding shape already exists. Match the diff shape to the topic.
 
-| Request | Before | After |
-| --- | --- | --- |
-| Unknown token | body buffered, then `404` | `404`, body not read |
+For a component change:
 
-- `diff` when the point is what changes and the surrounding shape already exists.
-  Match the diff shape to the topic: component tree, file layout, call tree or state.
+```diff
+ <SessionPage>
+   useSessionEvents()
+   <SessionToolbar>
++    <RunSkillButton />
+   <SessionTimeline>
++    <SkillResultCard />
+```
+
+For a file-layout change:
+
+```diff
+ src/
+ ├── commands/
++│   └── show-me.ts       # expands the slash command
+ ├── sessions/
+-└── transport.ts
++└── transport/
++    ├── client.ts
++    └── stream.ts
+```
+
+For a call-tree or call-stack change:
+
+```diff
+ submitForm
+   createSession
+     persistPrompt
++    expandSkillMention
+     launchAgent
+-  navigateToSession
++  navigateToSession
++    subscribeToEvents
+```
+
+For a state or control-flow change:
 
 ```diff
  on(save)
@@ -112,56 +154,35 @@ sequenceDiagram
 +  invalidate cache
 ```
 
-Place each view next to the short text it supports. Keep only the calls, files,
-props, states and boundaries needed to make the point.
+- Show the whole block when most of it is new, when omitted context would hide ownership or order, or when the user needs a copyable target shape:
 
-## Evidence
+```ts
+function expandSkill(command: string): string {
+  const skillName = command.slice(1);
+  return `use the ${skillName} skill`;
+}
+```
 
-Show that the change works on its real input, before and after on the same data.
-This applies to backend, API, CLI and infrastructure changes too.
+#### Guidance
 
-- **Screenshots** prove states and outcomes. Any visible change gets before and after screenshots,
-  taken once the state's own text or element shows, never after a timer. Run
-  [page-audit.js](references/page-audit.js)'s `auditPage()` through `preview_evaluate` on each captured
-  state, fix what it reports (repeated text and actions, clipping, overflow, low
-  contrast, errors) and check empty and loading states yourself before using the capture.
-- **Recordings** prove sequences. When the change is an interaction, a flow across
-  pages, streaming, timing or anything a still image cannot show, add a proof
-  video. Record it by the [video reference](../environment/references/video.md).
-- **Execution** backs up captures and is the evidence when nothing is visible:
-  requests and responses, terminal output, traces. For a test, show in pseudocode
-  what it checks and how it failed before the fix.
+Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
 
-An HTML mock or animation of intended behavior does not prove the implementation
-works. If a capture is impossible, say so in one line and show the strongest real
-evidence.
+You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
 
-Upload each capture through the host's attachment flow and embed it under its
-Before/After line. On GitHub, keep an uploaded video URL alone in its paragraph
-so it renders as a player.
+### Evidence
 
-## Merge Danger
+Concrete evidence that the change works. Show a before and after, from `verify` when it ran.
 
-**Door:** you can walk back through a two-way door, but not through a one-way door.
-A change that is cheap to revert is two-way. Data migrations, deletions, changed
-public contracts or persisted formats, published packages, external side effects
-and other hard-to-reverse changes are one-way; say what cannot be undone.
+Screenshots are S-tier - when the environment is set up for it and the change is visual.
 
-**Blast Radius:** the scope of what this change could affect, in one word (`narrow`,
-`navigation`, `auth`, `deploys`, `billing`…). Then list the realistic ramifications:
-layout shift, consumers that break, mobile, permissions, existing data, bookmarks.
-Write manual steps needed before or after merge as a numbered list.
+Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
 
-## Publish
+### Merge Danger
 
-Use the current branch's reviewed, verified commits and the intended target branch.
-Read the branch's push remote to select the host and repository; use `environment`
-for access. For self-hosted GitLab, explicitly target that host and repository.
-Push the branch and create the PR with `gh` on GitHub or the MR with `glab` on GitLab;
-update an existing request for this branch instead of opening a duplicate. Pass the
-description through a body file or the host's equivalent so Markdown stays literal.
-Keep the title and body accurate after pushes that change their claims.
+Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.
 
-Register the request with the thread's PR-linking tool when available. Read back
-the published title and description through the host CLI/API, and open the page
-when it embeds images or videos to check that they render. Return the request URL.
+The blast radius is the potential impact or scope of the changes introduced by this PR. Consider all possibilities. Examples are layout shift, breakages for consumers, mobile responsiveness, etc.
+
+## Publishing
+
+Update the branch's existing PR or open one. Check the text and captures for private data before uploading them. Describe the current head, refresh the body when a push changes it, and end with the model and harness. Read the published PR back and check that its images and videos load.

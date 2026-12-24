@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Links this folder's agent instructions, settings and skills into Claude Code,
 # Codex and Antigravity (standalone ~/.gemini plus any T3 Code provider dir).
-# Every Claude config dir is covered: ~/.claude plus any ~/.claude-*/ used through
+# Every Claude config dir is covered: ~/.claude plus any ~/.claude-*/ or ~/.claude<n>/ used through
 # CLAUDE_CONFIG_DIR (e.g. one per account).
 set -euo pipefail
 shopt -s nullglob
@@ -24,7 +24,7 @@ link() {
 }
 
 claude_dirs=(~/.claude)
-for dir in ~/.claude-*/; do claude_dirs+=("${dir%/}"); done
+for dir in ~/.claude-*/ ~/.claude[0-9]*/; do claude_dirs+=("${dir%/}"); done
 
 gemini_dirs=(~/.gemini)
 for dir in ~/.t3/userdata/providers/antigravity/*/ "$HOME/Library/Application Support/T3 Code"*/userdata/providers/antigravity/*/; do

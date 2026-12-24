@@ -1,6 +1,6 @@
 ---
 name: scrawl
-description: Read and dig into Scrawl screen captures, where someone recorded their screen while talking, clicking and drawing red marks on it. Use whenever a message contains a Scrawl capture (a line like `[scrawl 0:12 · App “Window” · /path/to/….scrawl]`, a `.scrawl` bundle path, or a contact-sheet.png from one), when the user says "look at my scrawl" or refers to something they just recorded or drew, or when you need the `scrawl` CLI to zoom into a moment, pull frames, send a capture to a session, or export one as video.
+description: Read Scrawl screen captures. Use when a message has a `[scrawl …]` line, a `.scrawl` path or its contact-sheet.png, when the user says “look at my scrawl”, or to run the `scrawl` CLI.
 ---
 
 # Scrawl captures

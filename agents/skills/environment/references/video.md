@@ -47,20 +47,16 @@ then `preview_evaluate` with the text of [journey-target.js](journey-target.js),
 The first failed step ends the run. The recording comes framed and captioned: trim
 the lead before the first step and publish it as it is.
 
-Delegate a desktop app's capture to a Codex subagent with computer use in a fresh
-isolated session. Give it the app or preview URL, the input-to-outcome journey to demonstrate,
-representative data, viewport and theme, and the evidence you need. Follow the
-repository's capture requirements.
+For desktop apps, record the real interaction in a
+fresh app session. Follow the repository's capture requirements for the
+app, journey, data, viewport and theme.
 
-Ask the subagent to capture the real interaction and export the clip. Completion
-means it has opened the exported file, checked that the meaningful input and
-expected result are visible, and returned the local artifact path with what the
-recording proves and any limitations.
+Export the clip and open it to check that the meaningful input and expected
+result are visible. Report the local path, what the clip proves and any limits.
 
-Bring a subagent's clip into a Psychopomp scene as footage (see `scenes/footage`) and add
-the framing around it: captions, callouts, narration. Keep the captured
-interaction uncut so it still proves the claim.
+Bring the clip into a Psychopomp scene as footage (see `scenes/footage`) and add
+captions, callouts and narration. Keep the captured interaction uncut.
 
-Review the rendered video before publishing it under its claim in the PR. If the
-subagent cannot record or export, report the missing capability and provide the
+Review the rendered video before publishing it under its claim in the PR. If
+you cannot record or export, report the missing capability and provide the
 strongest available evidence without claiming a recording was made.

@@ -2,9 +2,9 @@
 
 ## Destination and authorization
 
-For the Codex subagent that prepares the message with computer use in the open
-Discord app. The default destination is **Datapizza Space → 📢┊releases**; verify
-the requested destination before writing.
+Prepare the message in the open Discord app from the main thread. The default
+destination is **Datapizza Space → 📢┊releases**. Verify the requested
+destination before writing.
 
 "Prepara il messaggio" means populate an unsent composer and stage the requested
 attachments. Sending requires an instruction to send. Preserve existing user
