@@ -86,6 +86,7 @@ Keep `deleteOldToolCalls` off in T3 Code, and don't set `history.persistence = "
 - `macos/verify.sh` - verify linked tools and GitHub SSH authentication
 - `scripts/setup-nvim.sh` - nvim dependencies
 - `preview` (in `bin`) - serve a worktree's dev server over tailnet HTTPS (Linux servers)
+- `leftovers` (in `bin`) - read-only list of old dev servers, containers and untouched worktrees
 - `scripts/setup-trezor.sh` - Trezor udev rules
 
 ## 1Password SSH

@@ -45,6 +45,10 @@ When `git.datapizza.tech` stops answering, run `vpn-login-url` (`/usr/local/bin`
 
 Webhooks need a public URL. Funnel publishes one port of 443, 8443 or 10000 on the internet, so expose only the webhook path: `tailscale funnel --bg --https=<port> --set-path <path> http://127.0.0.1:<app port><path>`. Remove it with `... --set-path <path> off` when done.
 
+## Leftovers
+
+`leftovers [days]` lists dev servers, browsers and containers running for more than 3 days and counts untouched worktrees; `--worktrees` names them and marks unsaved work. It only reads: show the user the list and ask before stopping or deleting anything.
+
 ## Update
 
 `sudo apt-get update && sudo apt-get upgrade -y`, `mise up`, `npm update -g`, then `git -C ~/dotfiles pull`. Update T3 only with no run active.
