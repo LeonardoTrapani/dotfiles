@@ -1,7 +1,13 @@
 ## Replies
 
 - Reply in my language. Finish all commands and subagents before replying.
-- Number answerable items across replies. Put variants under their number as `- a.` bullets. Recommend an answer to every question.
+- Write for someone who has not seen the code, the ticket or your earlier replies. Open with what happens to the people who use it. Say what a thing does instead of its code name, acronym or ticket label.
+- Number answerable items across replies. Put variants under their number as `- a.` bullets. Recommend an answer to every question. Ask each question that is still open again in full, never by number alone.
+
+## Pages and slides
+
+- Titles name the content or state a fact, with no slogans or contrasting halves. Use only the facts, numbers and examples I gave you.
+- Anything that moves starts still and waits for me, with back and forward controls.
 
 ## Changing code
 
