@@ -79,11 +79,34 @@ Every coding agent keeps its conversations for at least 6 months, on every machi
 
 Keep `deleteOldToolCalls` off in T3 Code, and don't set `history.persistence = "none"` in Codex. Two short limits have no setting: OpenCode deletes the full copies of truncated tool outputs after 7 days, and Cursor deletes its agent transcript files after 30 days (its chats stay in its own database).
 
+## AI sessions backup
+
+Twice a month every machine archives its local agent sessions and uploads them to Google Drive, under `Sessioni AI/<YYYY-MM-DD>/` on the rclone remote `gdrive`. dev-vps runs its own script from a systemd timer; on the Mac it is `macos/ai-sessions-backup/`:
+
+| File | Role |
+|------|------|
+| `ai-sessions-backup.sh` | archives Claude Code, Codex, T3 Code, Antigravity, Gemini CLI, Cursor, OpenCode and Pi sessions into `~/backups/ai-sessions/ai-sessions-macbook-<date>.tar.zst` with a `MANIFEST.tsv`, uploads it and checks its size on Drive; keeps the last 3 locally |
+| `com.leonardo.ai-sessions-backup.plist` | LaunchAgent template: day 1 and 16 at 03:30, run on wake if the Mac was asleep |
+| `install.sh` | installs `zstd` and `rclone` with Homebrew, links the script into `~/.local/bin`, loads the LaunchAgent |
+
+The script only reads the sessions. It copies SQLite databases with `sqlite3 .backup`, empties login tables and token keys in those copies, and never archives credential files (`.credentials.json`, `auth.json`, `.env`, OAuth tokens, `secrets/`, keys).
+
+```bash
+macos/ai-sessions-backup/install.sh --test     # install, then a local --dry-run
+rclone config                                  # once: new remote "gdrive", type drive, log in in the browser
+launchctl kickstart gui/$(id -u)/com.leonardo.ai-sessions-backup   # first full run now
+tail ~/Library/Logs/ai-sessions-backup.log
+macos/ai-sessions-backup/install.sh --uninstall
+```
+
+Instead of `rclone config`, the Mac can reuse dev-vps's remote once it is signed in there: `mkdir -p ~/.config/rclone && scp leo@dev-vps.tail5a2724.ts.net:.config/rclone/rclone.conf ~/.config/rclone/rclone.conf && chmod 600 ~/.config/rclone/rclone.conf`.
+
 ## Scripts
 
 - `post-install.sh` - full setup (packages, tmux plugins, stow bin/opencode/pi)
 - `macos/setup.sh` - macOS/Homebrew setup with safe conflict backups
 - `macos/verify.sh` - verify linked tools and GitHub SSH authentication
+- `macos/ai-sessions-backup/install.sh` - twice-monthly backup of agent sessions to Google Drive
 - `scripts/setup-nvim.sh` - nvim dependencies
 - `preview` (in `bin`) - serve a worktree's dev server over tailnet HTTPS (Linux servers)
 - `scripts/setup-trezor.sh` - Trezor udev rules
