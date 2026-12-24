@@ -6,7 +6,7 @@ description: Use before the first command of a session, a preview link, a video,
 Run `hostname` first. Two machines share this configuration from `~/dotfiles`, both in one tailnet; from the Mac use full names (`<name>.tail5a2724.ts.net`) or IPs.
 
 - **`dev-vps`** (`100.98.212.117`): always-on Ubuntu VPS where most agent work runs. Setup and upkeep: [references/dev-vps.md](references/dev-vps.md).
-- **Mac** (`macbook-pro-di-leonardo`): the user's laptop, with 1Password, Chrome and the GPU.
+- **Mac** (`macbook-pro-di-leonardo`): the user's laptop, with 1Password, Chrome and the GPU. It has no wrappers that queue on their own: run tests, checks and builds as `heavy <command>`.
 
 Agents do not SSH between them: for a step only the other machine can do, give the user the command to run there.
 

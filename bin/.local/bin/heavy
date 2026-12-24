@@ -8,7 +8,8 @@
 #                                        (the vp, tsrs and pnpm wrappers use this)
 #   heavy --status                       shows the slots and who holds them
 #
-# Slots: $HEAVY_SLOTS, else ~/.config/heavy/slots, else one per 6 CPUs.
+# Slots: $HEAVY_SLOTS, else ~/.config/heavy/slots, else one per 6 CPUs and 12 GB
+# of RAM, whichever gives fewer.
 # HEAVY_SLOTS=0 turns the queue off. A command inside a slot (a hook's own
 # `vp run`, say) runs at once: the slot is held through $HEAVY_SLOT.
 # The lock lives as long as this process: if it is killed, its command keeps
@@ -17,11 +18,38 @@ set -u
 
 dir=${HEAVY_DIR:-$HOME/.cache/heavy}
 
+# macOS has no flock command. Its perl takes the same kernel lock, which the
+# system also drops when the process holding it dies: `flock -n <fd>`, and
+# `flock -n <file> true` to test a lock.
+if ! command -v flock >/dev/null && command -v perl >/dev/null; then
+  flock() {
+    case "$2" in
+      *[!0-9]*) perl -e 'use Fcntl ":flock"; open(F, ">>", $ARGV[0]) or exit 1; exit !flock(F, LOCK_EX | LOCK_NB)' "$2" ;;
+      *) perl -e 'use Fcntl ":flock"; open(F, ">>&=", $ARGV[0]) or exit 1; exit !flock(F, LOCK_EX | LOCK_NB)' "$2" ;;
+    esac
+  }
+fi
+
+cpus() { nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 6; }
+
+ram_gb() {
+  local bytes
+  if [ -r /proc/meminfo ]; then
+    awk '/^MemTotal:/ { print int($2 / 1048576 + 0.5) }' /proc/meminfo
+  elif bytes=$(sysctl -n hw.memsize 2>/dev/null); then
+    echo $(( bytes / 1073741824 ))
+  else
+    echo 12
+  fi
+}
+
 slot_count() {
-  local n=${HEAVY_SLOTS:-}
+  local n=${HEAVY_SLOTS:-} by_ram
   [ -z "$n" ] && [ -r "$HOME/.config/heavy/slots" ] && n=$(tr -dc 0-9 <"$HOME/.config/heavy/slots")
   if [ -z "$n" ]; then
-    n=$(( $(nproc 2>/dev/null || echo 6) / 6 ))
+    n=$(( $(cpus) / 6 ))
+    by_ram=$(( $(ram_gb) / 12 ))
+    [ "$by_ram" -lt "$n" ] && n=$by_ram
     [ "$n" -lt 1 ] && n=1
   fi
   echo "$n"
@@ -104,10 +132,10 @@ case "${1:-}" in
   --if-heavy)
     shift
     if [ -n "${HEAVY_SLOT:-}" ] || ! is_heavy "$@"; then exec "$@"; fi ;;
-  -h | --help | "") sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit ;;
+  -h | --help | "") sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit ;;
 esac
 
-# Already inside a slot, the queue is off, or there is no flock (macOS): run now.
+# Already inside a slot, the queue is off, or there is neither flock nor perl: run now.
 n=$(slot_count)
 if [ -n "${HEAVY_SLOT:-}" ] || [ "$n" = 0 ] || ! command -v flock >/dev/null; then exec "$@"; fi
 
