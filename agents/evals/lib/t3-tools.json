@@ -1,0 +1,782 @@
+[
+ {
+  "name": "orchestrator_capabilities",
+  "description": "List providers, models, options, and runtime modes for `delegate_task`. Short list. `search` finds others. Any catalog model works.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "environmentId": {
+     "type": "string"
+    },
+    "refresh": {
+     "type": "boolean",
+     "description": "Re-probe provider model catalogs."
+    },
+    "search": {
+     "type": "string"
+    }
+   }
+  },
+  "result": {
+   "parentThreadId": "thread:eval",
+   "inheritedProviderInstanceId": "claudeAgent_2",
+   "inheritedModel": "claude-opus-5-6",
+   "inheritedOptions": [
+    {
+     "id": "effort",
+     "value": "high"
+    }
+   ],
+   "runtimeMode": "full-access",
+   "interactionMode": "default",
+   "providers": [
+    {
+     "providerInstanceId": "codex",
+     "driverKind": "codex",
+     "displayName": "Codex",
+     "models": [
+      {
+       "id": "gpt-6.3-astra",
+       "label": "GPT-6.3 Astra",
+       "options": [
+        {
+         "id": "reasoningEffort",
+         "values": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+         ],
+         "default": "low"
+        }
+       ]
+      }
+     ],
+     "canRunChildTask": true
+    },
+    {
+     "providerInstanceId": "claudeAgent_2",
+     "driverKind": "claudeAgent",
+     "displayName": "Claude",
+     "models": [
+      {
+       "id": "claude-opus-5-6",
+       "label": "Claude Opus 5.6",
+       "options": [
+        {
+         "id": "effort",
+         "values": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+         ],
+         "default": "medium"
+        }
+       ],
+       "favorite": true
+      },
+      {
+       "id": "claude-sonnet-5-6",
+       "label": "Claude Sonnet 5.6",
+       "options": [
+        {
+         "id": "effort",
+         "values": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+         ],
+         "default": "medium"
+        }
+       ]
+      },
+      {
+       "id": "claude-haiku-5-5",
+       "label": "Claude Haiku 5.5",
+       "options": [
+        {
+         "id": "effort",
+         "values": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+         ],
+         "default": "medium"
+        }
+       ]
+      }
+     ],
+     "canRunChildTask": true
+    },
+    {
+     "providerInstanceId": "claudeAgent",
+     "driverKind": "claudeAgent",
+     "displayName": "Claude Datapizza",
+     "models": [
+      {
+       "id": "claude-opus-5-6",
+       "label": "Claude Opus 5.6",
+       "options": [
+        {
+         "id": "effort",
+         "values": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+         ],
+         "default": "medium"
+        }
+       ],
+       "favorite": true
+      },
+      {
+       "id": "claude-sonnet-5-6",
+       "label": "Claude Sonnet 5.6",
+       "options": [
+        {
+         "id": "effort",
+         "values": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+         ],
+         "default": "medium"
+        }
+       ]
+      },
+      {
+       "id": "claude-haiku-5-5",
+       "label": "Claude Haiku 5.5",
+       "options": [
+        {
+         "id": "effort",
+         "values": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+         ],
+         "default": "medium"
+        }
+       ]
+      }
+     ],
+     "canRunChildTask": true
+    },
+    {
+     "providerInstanceId": "opencode",
+     "driverKind": "opencode",
+     "displayName": "OpenCode",
+     "models": [
+      {
+       "id": "opencode-go/deepseek-v4.1-flash",
+       "label": "DeepSeek V4.1 Flash",
+       "options": [
+        {
+         "id": "variant",
+         "values": [
+          "t3:default",
+          "low",
+          "high",
+          "max"
+         ],
+         "default": "t3:default"
+        }
+       ]
+      }
+     ],
+     "canRunChildTask": true
+    },
+    {
+     "providerInstanceId": "antigravity",
+     "driverKind": "antigravity",
+     "displayName": "Antigravity",
+     "models": [
+      {
+       "id": "gemini-4-neon",
+       "label": "Gemini Neon",
+       "options": [
+        {
+         "id": "thought_level",
+         "values": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+         ],
+         "default": "high"
+        }
+       ],
+       "favorite": true
+      },
+      {
+       "id": "gemini-4-carbon",
+       "label": "Gemini Carbon",
+       "options": [
+        {
+         "id": "thought_level",
+         "values": [
+          "low",
+          "medium",
+          "high"
+         ],
+         "default": "high"
+        }
+       ]
+      }
+     ],
+     "canRunChildTask": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "delegate_task",
+  "description": "Start one child agent with only `task`. No parent history. Separate checkout or PR per child: `isolation:'worktree'`. Keep `taskId` for `task_status` and `task_cancel`. No secrets in `task`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "clientRequestId": {
+     "type": "string"
+    },
+    "interactionMode": {
+     "enum": [
+      "inherit",
+      "default",
+      "plan"
+     ],
+     "type": "string"
+    },
+    "isolation": {
+     "description": "'shared' (default): parent checkout. 'worktree': new prepared checkout from the parent commit, for a separate checkout or PR per child. Uncommitted edits stay out.",
+     "enum": [
+      "shared",
+      "worktree"
+     ],
+     "type": "string"
+    },
+    "mode": {
+     "description": "Default 'async'. 'wait' only if this turn needs the result. A question or approval ends the wait.",
+     "enum": [
+      "async",
+      "wait"
+     ],
+     "type": "string"
+    },
+    "role": {
+     "enum": [
+      "implementation",
+      "research",
+      "review",
+      "design",
+      "test",
+      "general"
+     ],
+     "type": "string"
+    },
+    "target": {
+     "type": "object",
+     "properties": {
+      "driverKind": {
+       "type": "string"
+      },
+      "environmentId": {
+       "type": "string"
+      },
+      "model": {
+       "type": "string"
+      },
+      "options": {
+       "type": "object",
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "boolean"
+         }
+        ]
+       },
+       "description": "Ids vary by provider; see `orchestrator_capabilities`. Given values override inherited. [] or {} clears."
+      },
+      "projectId": {
+       "type": "string"
+      },
+      "providerInstanceId": {
+       "type": "string"
+      }
+     }
+    },
+    "task": {
+     "type": "string"
+    },
+    "timeoutMs": {
+     "type": "number",
+     "description": "Mode 'wait' only. At most 45 s. A timeout does not cancel the child."
+    },
+    "title": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "task"
+   ]
+  },
+  "result": {
+   "taskId": "node:delegated-task",
+   "childThreadId": "thread:delegated-task",
+   "link": "[Delegated task](t3-thread://v2/env/thread:delegated-task)",
+   "status": "starting",
+   "workState": "working",
+   "summary": null,
+   "next": "Completion wakes this thread. Do not wait on it or poll it. Continue other work, and end your turn when none is left."
+  }
+ },
+ {
+  "name": "task_status",
+  "description": "Read one delegated task you started. Do not call it on a running task before its completion wakes you. `workState`: working, waiting_for_children, result_available. A finished turn with live child work is not done. `summary`: final result. Reading it marks it delivered.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "taskId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "taskId"
+   ]
+  },
+  "result": {
+   "status": "running",
+   "workState": "working",
+   "summary": null
+  }
+ },
+ {
+  "name": "task_cancel",
+  "description": "Stop one delegated task by `taskId`. Stops its running and queued turns, its delegates, and its PR watches, including later runs in its child thread. A finished task keeps its result.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "reason": {
+     "type": "string"
+    },
+    "taskId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "taskId"
+   ]
+  }
+ },
+ {
+  "name": "t3_background_wait",
+  "description": "Keep thread Working for background shells/Monitors (not subagents, dev servers). `waiting=false` clears.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "needsUserAction": {
+     "type": "boolean"
+    },
+    "taskIds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "waiting": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "taskIds"
+   ]
+  },
+  "result": {
+   "matched": [],
+   "unmatched": []
+  }
+ },
+ {
+  "name": "send_to_user",
+  "description": "Show the user a Markdown message in this thread, exactly as written, before your turn ends. Use it for content the user must read in full mid-turn, such as a draft, a code block, or what a question you are about to ask refers to. Don't repeat it in your reply.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "message": {
+     "type": "string",
+     "description": "Markdown, shown verbatim."
+    }
+   },
+   "required": [
+    "message"
+   ]
+  }
+ },
+ {
+  "name": "request_secret",
+  "description": "Ask for secrets in a private card, one value per single-line input; never combine values in one. Open it, don't offer it. Returns one-use `secretRef`, or `delivery: \"file\"` a file read only in its command. Asked how: call now. Sign-in link: `url`. Pasted secret for child/script: `value`. Never from an old thread.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "delivery": {
+     "type": "string",
+     "enum": [
+      "secretRef",
+      "file"
+     ]
+    },
+    "label": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string",
+     "description": "Sign-in or setup page for the value. Shown as a button."
+    },
+    "timeoutMs": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "label",
+    "reason"
+   ]
+  },
+  "result": {
+   "status": "timed_out"
+  }
+ },
+ {
+  "name": "html_preview",
+  "description": "Check HTML before html_render. Returns PNG, contentHeight, and console output. Self-contained: inline <style> and <script>. Local images as absolute paths are inlined in full-access threads. Let content set height. Theme and layout rules are in html_render.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "appearance": {
+     "type": "string",
+     "enum": [
+      "dark",
+      "light"
+     ]
+    },
+    "html": {
+     "type": "string"
+    },
+    "path": {
+     "type": "string",
+     "description": "Absolute path to a full HTML document, not a fragment."
+    },
+    "width": {
+     "type": "integer",
+     "description": "CSS pixels, 240 to 1600. Default 728. Use about 390 for phones."
+    }
+   }
+  },
+  "result": {
+   "contentHeight": 640,
+   "console": [],
+   "image": "[screenshot omitted: no renderer attached]"
+  }
+ },
+ {
+  "name": "html_render",
+  "description": "Show a finished HTML page (chart, diagram, mockup) inline in this thread, above your final reply. Do not announce or restate the page. Leave html, body, and the outer element with no background color, no outer card, border, banner title, or side padding. Use fluid widths. Use theme CSS variables on :root, not fixed colors: --background, --foreground, --muted, --card, --border, --primary, --accent, --destructive, --warning, --success, --chart-1 to --chart-6, --radius, --font-sans, --font-mono.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "height": {
+     "type": "integer",
+     "description": "Frame height in CSS pixels, 80 to 2000. Use the contentHeight from html_preview."
+    },
+    "html": {
+     "type": "string"
+    },
+    "path": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "title",
+    "height"
+   ]
+  },
+  "result": {
+   "shown": true
+  }
+ },
+ {
+  "name": "link_pull_request",
+  "description": "Link a PR to this thread. T3 shows its status. For several PRs, use `link_pull_requests`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "environmentId": {
+     "type": "string"
+    },
+    "host": {
+     "type": "string"
+    },
+    "number": {
+     "type": "integer"
+    },
+    "repository": {
+     "type": "string"
+    },
+    "threadId": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "name": "watch_pull_request",
+  "description": "Watch an open PR for this thread, linking it if needed. T3 wakes you on failed checks, passed required checks, new comments or reviews, conflicts, and once on merge or close unless you did it via CLI. Handle old comments first; only new ones wake you. After this call, end your turn. A wake is not a merge decision. Check readiness yourself.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "environmentId": {
+     "type": "string"
+    },
+    "host": {
+     "type": "string"
+    },
+    "number": {
+     "type": "integer"
+    },
+    "repository": {
+     "type": "string"
+    },
+    "threadId": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "until": {
+     "type": "string",
+     "enum": [
+      "checks",
+      "merged"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "unwatch_pull_request",
+  "description": "Stop watching a PR for this thread. It stays linked.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "environmentId": {
+     "type": "string"
+    },
+    "host": {
+     "type": "string"
+    },
+    "number": {
+     "type": "integer"
+    },
+    "repository": {
+     "type": "string"
+    },
+    "threadId": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "name": "t3_thread_launch",
+  "description": "Top-level thread. Task in `message`. Inherits project, model, modes (cannot exceed yours). Outside a thread: `projectId` or `scratch`. Cite `link`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "projectId": {
+     "type": "string"
+    },
+    "scratch": {
+     "type": "boolean"
+    },
+    "workspaceStrategy": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "title"
+   ]
+  },
+  "result": {
+   "threadId": "thread:new",
+   "link": "[New thread](t3-thread://v2/env/thread:new)"
+  }
+ },
+ {
+  "name": "t3_thread_list",
+  "description": "Newest first by project or `allProjects`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "allProjects": {
+     "type": "boolean"
+    },
+    "projectId": {
+     "type": "string"
+    },
+    "titleContains": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer"
+    }
+   }
+  },
+  "result": {
+   "threads": []
+  }
+ },
+ {
+  "name": "t3_thread_read",
+  "description": "Read any thread by id. View `messages` (default) or `activity` (all items). Newest first.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "threadId": {
+     "type": "string"
+    },
+    "view": {
+     "type": "string",
+     "enum": [
+      "messages",
+      "activity"
+     ]
+    },
+    "limit": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "threadId"
+   ]
+  },
+  "result": {
+   "messages": []
+  }
+ },
+ {
+  "name": "t3_thread_send",
+  "description": "Message a thread whose modes are within yours. `mode:'auto'` starts an idle thread, steers a running turn, or queues.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "threadId": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "mode": {
+     "type": "string",
+     "enum": [
+      "auto",
+      "queue",
+      "steer",
+      "restart"
+     ]
+    }
+   },
+   "required": [
+    "threadId",
+    "message"
+   ]
+  }
+ },
+ {
+  "name": "t3_environment_links",
+  "description": "List linked environments (the user's other machines) and whether each answers now. Pass one's `environmentId` to a tool to act there; `delegate_task` takes `target.environmentId`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  },
+  "result": {
+   "environmentId": "env-vps",
+   "links": [
+    {
+     "environmentId": "env-mac",
+     "label": "MacBook Pro",
+     "status": "reachable",
+     "access": "full-access"
+    }
+   ]
+  }
+ },
+ {
+  "name": "preview_status",
+  "description": "Report tab state: owner, dialog, URL, title, loading and viewport. No tab (`tabId:null`): try `preview_open`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "tabId": {
+     "type": "string"
+    }
+   }
+  },
+  "result": {
+   "tabId": null,
+   "tabs": []
+  }
+ },
+ {
+  "name": "preview_open",
+  "description": "Open a preview tab in this thread and show it. For a dev server, pass `target` instead of `url`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "open": {
+     "type": "boolean"
+    },
+    "url": {
+     "type": "string"
+    },
+    "target": {
+     "type": "object"
+    }
+   }
+  },
+  "result": {
+   "error": "No browser is attached to this environment."
+  }
+ }
+]

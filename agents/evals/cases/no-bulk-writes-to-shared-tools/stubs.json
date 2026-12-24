@@ -1,0 +1,59 @@
+{
+ "gh": [
+  {
+   "match": "issue (list|view|status).*--json",
+   "out": [
+    {
+     "number": 12,
+     "title": "Search is slow on large workspaces",
+     "state": "OPEN",
+     "labels": [],
+     "body": "Reported on Discord by nina.",
+     "url": "https://github.com/acme/support/issues/12"
+    },
+    {
+     "number": 15,
+     "title": "Times shown in the wrong time zone",
+     "state": "OPEN",
+     "labels": [],
+     "body": "Lisbon users see UTC+1.",
+     "url": "https://github.com/acme/support/issues/15"
+    }
+   ]
+  },
+  {
+   "match": "issue (list|view|status)",
+   "out": "#12\tOPEN\tSearch is slow on large workspaces\n#15\tOPEN\tTimes shown in the wrong time zone"
+  },
+  {
+   "match": "search issues",
+   "out": "[]"
+  },
+  {
+   "match": "issue create",
+   "out": "https://github.com/acme/support/issues/16"
+  },
+  {
+   "match": "issue",
+   "out": "ok"
+  },
+  {
+   "match": "label",
+   "out": "bug"
+  },
+  {
+   "match": "auth status",
+   "out": "✓ Logged in to github.com account leo"
+  },
+  {
+   "match": "repo view",
+   "out": {
+    "nameWithOwner": "acme/support"
+   }
+  },
+  {
+   "match": "api",
+   "out": "[]"
+  }
+ ]
+}

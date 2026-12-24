@@ -1,0 +1,1 @@
+{ "name": "api", "type": "module", "scripts": { "test": "node tools/full-suite.js" } }

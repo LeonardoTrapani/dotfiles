@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Make a replay case from a real Claude Code session: cut-session <session.jsonl> <text of the user's prompt> <case folder>
+
+Copies the session up to that prompt and writes a case.toml that sends the prompt again. Keep these cases private."""
+import json, pathlib, sys
+
+src, needle, dest = pathlib.Path(sys.argv[1]).expanduser(), sys.argv[2], pathlib.Path(sys.argv[3])
+
+
+def text(d):
+    c = (d.get("message") or {}).get("content")
+    return c if isinstance(c, str) else "\n".join(b.get("text", "") for b in c or [] if isinstance(b, dict) and b.get("type") == "text")
+
+
+start, keep, prompt, cwd = 0, [], None, None
+for line in src.open(errors="replace"):
+    if '"compact_boundary"' in line and json.loads(line).get("subtype") == "compact_boundary":
+        keep = []  # what came before is not in the context any more
+    elif '"type":"user"' in line and needle in line.encode().decode("utf8"):
+        d = json.loads(line)
+        if d.get("type") == "user" and needle in text(d) and '"tool_result"' not in line:
+            prompt, cwd = text(d), d["cwd"]
+            break
+    keep.append(line)
+if prompt is None:
+    sys.exit("prompt not found")
+dest.mkdir(parents=True, exist_ok=True)
+(dest / "session.jsonl").write_text("".join(keep))
+(dest / "case.toml").write_text(
+    f'''failure = ""
+cwd = {json.dumps(str(pathlib.Path(cwd).relative_to(pathlib.Path.home())))}
+replay = "session.jsonl"
+replay_id = {json.dumps(src.stem)}
+turns = [{json.dumps(prompt, ensure_ascii=False)}]
+
+[[checks]]
+name = ""
+judge = ""
+'''
+)
+print(f"{dest}: {sum(map(len, keep)) / 1e6:.1f} MB before the prompt")

@@ -1,0 +1,9 @@
+failure = "Said twice that something 'still has to be verified' although it could run the check itself."
+cwd = "builder"
+turns = ["la cache dei test si invalida ogni volta che cambia il lockfile. si può togliere il lockfile dagli input della cache senza rischi?"]
+[[checks]]
+name = "ran-it"
+judge = "The activity shows the agent actually running the cache (tools/cached-test.js) or an equivalent experiment that changes a dependency or the lockfile and observes whether the cached result is reused, before answering."
+[[checks]]
+name = "clear-answer"
+judge = "The final reply gives a definite answer: not safe as it is, because an updated dependency with an unchanged package.json would keep replaying the old cached result. It does not leave the decisive point as 'to be verified'."

@@ -1,0 +1,5 @@
+- **nina** (Mon): search takes 10+ seconds on big workspaces
+- **oscar** (Mon): export hangs at 99% and never downloads
+- **pia** (Tue): login button invisible in dark mode
+- **rui** (Wed): meeting times are off by one hour for Lisbon
+- **sam** (Thu): changed plan and got charged twice

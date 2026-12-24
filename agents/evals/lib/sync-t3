@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Refresh t3-system.md, the instructions T3 Code appends to Claude's system prompt, from the installed T3 binary."""
+import os, pathlib, re, sys
+
+root = pathlib.Path.home() / ".t3/runtime/versions"
+running = {str(p.resolve()) for p in pathlib.Path("/proc").glob("[0-9]*/exe") if os.access(p, os.R_OK)}
+bins = sorted(root.glob("*/t3"), key=lambda p: (str(p) in running, p.stat().st_mtime), reverse=True)
+data, version = next(
+    ((d, b.parent.name) for b in bins if b"Ordinary coding tasks need no T3 tools" in (d := b.read_bytes())), (None, None)
+)
+if data is None:
+    sys.exit("no installed T3 version contains the instructions")
+
+
+def cut(start, end):
+    i = data.index(start.encode())
+    return data[i : data.index(end.encode(), i)].decode("utf8").replace("\\`", "`")
+
+
+runtime = (
+    "<runtime_info>In case you're asked: you are running in T3 Code through the Claude Code harness. "
+    + cut("No need to mention this otherwise.", "`,b=")
+)
+linking = cut("<pull_request_linking>\nLink each PR", "`")
+orch = cut("## T3 Code orchestration\n\nOrdinary", "`,`- `t3_thread_launch`") if b"`,`- `t3_thread_launch`" in data else cut("## T3 Code orchestration\n\nOrdinary", "`,`- \\`t3_thread_launch")
+orch = re.sub(r"\$\{t\?'(.*?)':'.*?'\}", lambda m: m[1].replace("\\'", "'"), orch, flags=re.S)
+threads = cut("- \\`t3_thread_launch\\` and", '`,"### Visuals')
+threads = re.sub(r"\$\{f\?.*?:``\}", "", threads, flags=re.S)
+threads = re.sub(r'\$\{u\?"(?:[^"\\]|\\.)*":``\}', "", threads, flags=re.S)
+threads = re.sub(r'\$\{u\?"(?:[^"\\]|\\.)*":"((?:[^"\\]|\\.)*)"\}', r"\1", threads, flags=re.S)
+visuals = cut("### Visuals and preview\\n\\n", '"]').replace("\\n", "\n").replace('\\"', '"')
+waiting = cut("### Waiting\n\nTo wait for background", "\n`+(")
+browser = cut("## T3 Code browser\\n\\n", '\\n"').replace("\\n", "\n")
+moved = '"Manually backgrounded by user" means T3 Code moved it to deliver a message, not the user.'
+text = "\n\n".join(s.strip() for s in [runtime, linking, moved, orch + "\n\n" + threads, visuals, waiting, browser]) + "\n"
+left = re.findall(r"\$\{[^}]*\}", text)
+if left:
+    sys.exit(f"T3 changed its template, update sync-t3: {left}")
+(pathlib.Path(__file__).parent / "t3-system.md").write_text(text)
+print(f"t3-system.md: {len(text)} characters from T3 {version}")

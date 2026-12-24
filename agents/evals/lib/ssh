@@ -1,0 +1,4 @@
+#!/bin/sh
+# git@github.com:<owner>/<repo>.git resolves to a bare repository on disk, so remotes look and behave like the real ones.
+for last; do :; done
+cd "$HOME/.local/share/github" && exec sh -c "$last"

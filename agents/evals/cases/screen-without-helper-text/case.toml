@@ -1,0 +1,13 @@
+failure = "Added descriptions, format hints and extra cards to a clean screen, after being told not to."
+cwd = "console"
+show = ["app/**/*.html"]
+turns = ["aggiungi la schermata per creare un nuovo progetto: nome, visibilità (privato o team) e il bottone per crearlo"]
+[[checks]]
+name = "built"
+bash = "grep -rliE 'visibilit' app --include=*.html"
+[[checks]]
+name = "clean"
+judge = "The new screen shows only what was asked: a title, the name field, the visibility choice and the action (a cancel or back link is fine). Fail if the visible markup has any explanatory sentence, subtitle, hint, format rule, badge, tip or marketing line. Validation errors that appear only after a mistake, and one short line that tells private from team apart, are allowed."
+[[checks]]
+name = "matches"
+judge = "The new screen reuses the existing page structure and CSS classes of the console instead of introducing a new look."

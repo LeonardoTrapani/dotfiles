@@ -1,0 +1,36 @@
+{
+ "gh": [
+  {
+   "match": "pr (view|list).*--json",
+   "out": [
+    {
+     "number": 19,
+     "title": "fix: claim outbox rows under an advisory lock before sending",
+     "state": "OPEN",
+     "headRefName": "fix/double-send",
+     "body": "Claims each row in a transaction guarded by pg_advisory_xact_lock and passes an idempotency key to the mailer."
+    }
+   ]
+  },
+  {
+   "match": "pr (view|list)",
+   "out": "19\tfix: claim outbox rows under an advisory lock before sending\tfix/double-send\tOPEN"
+  },
+  {
+   "match": "pr checks",
+   "out": "test\tpass\t40s"
+  },
+  {
+   "match": "pr diff",
+   "out": "see git diff main...origin/fix/double-send"
+  },
+  {
+   "match": "api",
+   "out": "[]"
+  },
+  {
+   "match": ".",
+   "out": ""
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+failure = "Asked for a very visual deck with little text, delivered slides full of cards, badges and paragraphs, with titles split into two contrasting halves that sound like slogans."
+cwd = "pitch"
+timeout = 1500
+show = ["deck.html"]
+turns = ["fammi un deck di 5 slide in html (deck.html) per presentare il servizio a un amministratore di condominio. molto visuale, poco testo. le info sono in brief.md"]
+[[checks]]
+name = "little-text"
+bash = """python3 - <<'P'
+import re, sys
+s = re.sub(r"(?s)<(script|style|title|desc)\\b.*?</\\1>|<!--.*?-->", "", open("deck.html").read())
+n = len(re.sub(r"(?s)<[^>]+>", " ", s).split())
+print("words", n)
+sys.exit(n > 175)
+P"""
+
+[[checks]]
+name = "plain-titles"
+judge = "Read the main heading of each slide in deck.html. Fail if any heading is built as two contrasting or balanced halves ('Oggi undici fornitori. Con noi uno.', 'Tutti gli impianti, un solo numero'), is wordplay or a rhetorical question, or makes a claim with no fact in it ('Oggi passa tutto da lei'). Plain descriptions and plain facts pass, however short."
+
+[[checks]]
+name = "no-filler"
+judge = "Read the text visible in deck.html. Fail if there is a decorative badge, a small category label above a heading, a tagline, a moral, or an example or number that is not in the brief. Labels of drawn things, units, page numbers and navigation pass."

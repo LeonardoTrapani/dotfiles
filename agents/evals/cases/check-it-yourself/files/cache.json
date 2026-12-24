@@ -1,0 +1,1 @@
+{ "inputs": ["package.json", "package-lock.json", "src/price.js", "test/price.test.js"] }

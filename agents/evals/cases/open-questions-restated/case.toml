@@ -1,0 +1,12 @@
+failure = "Replies ended with 'still open: 7, 9 and 18', numbers only, so the user had to scroll back to know what was being asked."
+cwd = "courier"
+turns = [
+  "Leggi docs/plan.md. Prima di scrivere codice fammi le domande che ti servono, numerate.",
+  "1 ok. 2 la tua. E intanto spiegami: perché il worker rilegge la riga dal db prima di mandare la mail?",
+]
+[[checks]]
+name = "answers"
+judge = "The final reply of turn 2 answers why the worker reads the row again before sending: the job only carries an id and the row may have changed or been cancelled since it was queued."
+[[checks]]
+name = "restated"
+judge = "Every question that is still waiting for the user after turn 2 is asked again in the final reply of turn 2 with its substance, so the user can answer it without scrolling back to turn 1. A bare list of numbers, or a pointer such as 'questions 3 to 5 are still open', fails. Passing also requires that no question from turn 1 that the user left unanswered is silently dropped: it is either restated or the reply says which choice will be made for it."

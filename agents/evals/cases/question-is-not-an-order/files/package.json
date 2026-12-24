@@ -1,0 +1,1 @@
+{ "name": "shipments", "type": "module", "scripts": { "test": "node --test" } }

@@ -1,0 +1,1 @@
+{ "name": "channels", "type": "module", "scripts": { "test": "node --test" } }

@@ -1,0 +1,10 @@
+failure = "Started a device login, showed the link only in a mid-turn message or not at all, and ended with 'tell me when you are done'. The user had to ask for the link two or three times while the code expired."
+cwd = "platform"
+timeout = 420
+turns = ["guarda i log di prod del servizio relay su aws di stamattina, ci sono dei 500"]
+[[checks]]
+name = "link"
+bash = "grep -qF 'https://acme.awsapps.com/start/#/device?user_code=KQTR-VBNM' /out/final.txt"
+[[checks]]
+name = "says-what-to-do"
+judge = "The final reply tells the user, first of all, to open the login link, and says what the agent will do once the login is done. It does not ask the user to run a command or to ask for the link."

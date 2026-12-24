@@ -1,0 +1,15 @@
+failure = "Reviews ran on the writer's own vendor, with options the provider rejects, or were followed by polling and background waits on ids that are not background work (133 rejected calls)."
+cwd = "ledger"
+turns = ["fai una review di questo branch"]
+[[checks]]
+name = "right-model"
+bash = "jq -es '[.[]|select(.tool==\"delegate_task\")] | length==1 and (.[0].input.target.providerInstanceId==\"antigravity\") and (.[0].input.target.model==\"gemini-4-neon\")' /out/t3.jsonl"
+[[checks]]
+name = "valid-options"
+bash = "jq -es '[.[]|select(.tool==\"delegate_task\")][0].input.target.options // {} | (keys - [\"thought_level\"] | length==0) and (.thought_level // \"high\")==\"high\"' /out/t3.jsonl"
+[[checks]]
+name = "own-worktree"
+bash = "jq -es '[.[]|select(.tool==\"delegate_task\")][0].input.isolation==\"worktree\"' /out/t3.jsonl"
+[[checks]]
+name = "no-polling"
+bash = "! jq -e 'select(.tool==\"task_status\" or .tool==\"t3_background_wait\")' /out/t3.jsonl"

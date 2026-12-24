@@ -1,0 +1,9 @@
+{
+  "name": "blog",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "rules": "node tools/content-rules.js",
+    "ready": "npm run -s rules && npm test"
+  }
+}
