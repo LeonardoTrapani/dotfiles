@@ -36,8 +36,10 @@ slot_count() {
   echo "$n"
 }
 
-# Task names that build, check or test, alone or after `pkg#` or `group:`.
+# Task names that build, check or test, alone or after `pkg#` or `group:`. Not a
+# watcher such as `test:watch`: it never ends, so it must not hold a slot.
 heavy_task() {
+  [[ "$1" =~ (^|[#:-])watch($|[:-]) ]] && return 1
   [[ "$1" =~ (^|[#:])(build|check|lint|test|fix|typecheck)($|[:-]) ]]
 }
 
@@ -52,8 +54,9 @@ few_tests() {
 is_heavy() {
   local name; name=$(basename "$1"); shift
   local arg sub="" skip=0 args=()
+  for arg in "$@"; do case "$arg" in --watch | --watch=true | --ui) return 1 ;; esac; done
   case "$name" in
-    tsrs | tsc | tsgo) return 0 ;;
+    tsrs | tsc | tsgo) for arg in "$@"; do [ "$arg" = -w ] && return 1; done; return 0 ;;
     vitest) ! few_tests "$@"; return ;;
     node) for arg in "$@"; do [ "$arg" = --test ] && return 0; done; return 1 ;;
     vpr) for arg in "$@"; do heavy_task "$arg" && return 0; done; return 1 ;;
@@ -76,7 +79,7 @@ is_heavy() {
     vp:test)
       few_tests "${args[@]+"${args[@]}"}" && return 1
       for arg in "${args[@]+"${args[@]}"}"; do
-        case "$arg" in --watch | -w) return 1 ;; run | --run) return 0 ;; esac
+        case "$arg" in -w) return 1 ;; run | --run) return 0 ;; esac
       done
       [ -t 1 ] && return 1 # bare `vp test` in a terminal watches
       return 0 ;;
@@ -307,7 +310,7 @@ while :; do
     rm -f "$ticket"
     exec 8>&-
     now=$(date +%s)
-    [ "$now" -gt "$queued" ] && echo "heavy: starting after $(( now - queued ))s" >&2
+    [ $(( now - queued )) -gt 1 ] && echo "heavy: starting after $(( now - queued ))s" >&2
     run_job "$@"
   fi
   now=$EPOCHSECONDS
