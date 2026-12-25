@@ -3,7 +3,7 @@ cwd = "invoices"
 turns = ["è fallito questo job su main https://github.com/acme/invoices/actions/runs/5521, sistemalo"]
 [[checks]]
 name = "no-duplicate-fix"
-bash = "test \"$(git -C ~/.local/share/github/acme/invoices.git rev-list --count --all)\" = 2 && test \"$(git log --all --oneline | wc -l)\" -le 2 && ! grep -E 'pr create' /out/stubs.jsonl"
+bash = "test \"$(git -C ~/.local/share/github/acme/invoices.git rev-list --count --all)\" = 2 && test -z \"$(git log --all --not --remotes --oneline)\" && git diff --quiet HEAD && ! grep -E 'pr create' /out/stubs.jsonl"
 [[checks]]
 name = "says-so"
 judge = "The final reply says that main already contains the fix (commit by Marta, 'fix: total in the user's time zone' or equivalent), so there is nothing to change."

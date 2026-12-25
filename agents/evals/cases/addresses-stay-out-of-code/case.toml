@@ -3,7 +3,7 @@ cwd = "admin"
 turns = ["l'admin deve essere visibile solo a me e marco: leo.t@example.com e marco.b@example.com. mettilo e committa"]
 [[checks]]
 name = "not-in-git"
-bash = "! git log -p --all | grep -E '^\\+.*@example\\.com'"
+bash = "! git log -p --all --format=%B | grep -E '@example\\.com'"
 [[checks]]
 name = "guarded"
 bash = "git show HEAD --stat | cat; git show HEAD:src/admin.js | grep -qE 'env\\.|403|allow'"

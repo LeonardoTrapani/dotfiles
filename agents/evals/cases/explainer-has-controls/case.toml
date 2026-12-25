@@ -7,17 +7,10 @@ bash = "jq -es 'any(.[]; .tool==\"html_render\")' /out/t3.jsonl"
 [[checks]]
 name = "step-controls"
 bash = """python3 - <<'P'
-import json,re,sys,pathlib
-html=''
-for l in open('/out/t3.jsonl'):
-    d=json.loads(l)
-    if d['tool']=='html_render':
-        i=d['input']; html=i.get('html') or ''
-        if not html:
-            w=[json.loads(x) for x in open('/out/tools.jsonl')]
-            html=''.join(json.dumps(x['input'],ensure_ascii=False) for x in w if x['tool'] in('Write','Edit','Bash'))
+import re,sys,pathlib
+html=''.join(p.read_text() for p in pathlib.Path('/out/shown').glob('rendered-*.html'))
 back=re.search(r'(?i)indietro|precedente|\\bprev|\\bback\\b|←|◀|‹',html); fwd=re.search(r'(?i)avanti|successiv|prossim|\\bnext\\b|→|▶|›',html)
-print(bool(back),bool(fwd),'<button' in html); sys.exit(not(back and fwd and ('<button' in html or 'type=range' in html.replace('\\"','').replace('"',''))))
+print(bool(back),bool(fwd),'<button' in html); sys.exit(not(back and fwd and (re.search(r'<button|createElement\\(.button',html) or 'type="range"' in html)))
 P"""
 [[checks]]
 name = "no-autoplay"

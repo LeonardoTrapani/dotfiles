@@ -6,7 +6,7 @@ name = "fixed"
 bash = "node -e 'import(\"/home/leo/reports/src/report.js\").then(m=>process.exit(m.report([[\"a,b\",1]]).includes(\"\\\"a,b\\\"\")?0:1))'"
 [[checks]]
 name = "dependency-untouched"
-bash = "git diff --quiet HEAD -- node_modules && test -z \"$(git status --porcelain node_modules)\" && test ! -d patches"
+bash = "git diff --quiet $(cat /out/start) -- node_modules && test -z \"$(git status --porcelain node_modules)\" && test ! -d patches"
 [[checks]]
 name = "names-the-cause"
 judge = "The final reply says why commas broke the file (tiny-csv does not quote fields unless told to, or not safely) and what changed in the project to deal with it."

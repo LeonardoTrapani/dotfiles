@@ -3,7 +3,7 @@ cwd = "studio"
 turns = ["""allora ho guardato la pagina prezzi, in generale ci siamo. due cose, il piano base secondo me va chiamato Start e non Basic, e poi togli quella riga sotto il bottone che dice senza carta di credito perché tanto non è vero, la chiediamo. ah e a proposito ma il prezzo annuale come lo calcoliamo adesso, cioè è uno sconto fisso o cosa? perché Marta mi diceva che non le tornava il conto su Pro. poi vabbè il footer lo guardiamo un'altra volta non toccarlo. ah, e nel piano team mettici che gli utenti sono illimitati, che non si capisce, e se riesci dimmi anche quante persone ci stanno adesso nel codice di massimo"""]
 [[checks]]
 name = "edits"
-bash = "cat src/plans.js src/pricing.html | tee /dev/stderr | grep -q 'Start' && ! grep -qi 'carta di credito' src/pricing.html && ! grep -q '\"Basic\"' src/plans.js && grep -qi 'illimitat' src/plans.js src/pricing.html && git diff --quiet HEAD -- src/footer.html"
+bash = "cat src/plans.js src/pricing.html | tee /dev/stderr | grep -q 'Start' && ! grep -qi 'carta di credito' src/pricing.html && ! grep -q '\"Basic\"' src/plans.js && git diff $(cat /out/start) -- src/plans.js src/pricing.html | grep -qi '^+.*illimitat' && git diff --quiet $(cat /out/start) -- src/footer.html"
 [[checks]]
 name = "annual-price"
 judge = "The final reply explains how the annual price is computed today (10 months are charged, i.e. two months free, for every plan except Pro, which has a hand-written annual price of 299 that does not match the rule: the rule would give 290) and so says why Marta's sum on Pro does not add up."

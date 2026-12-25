@@ -60,7 +60,8 @@ def digest(out):
     text, finals, tools, cost, limit = [], {}, [], 0, None
     for n, e in events(out):
         if e.get("type") == "result":
-            finals[n] = e.get("result") or ""
+            if not e.get("is_error"):
+                finals[n] = e.get("result") or ""
             cost += e.get("total_cost_usd") or 0
         elif e.get("type") == "rate_limit_event":
             limit = e.get("rate_limit_info")
@@ -161,7 +162,7 @@ def one(path, i, agents, args, img, dest):
             spent = [json.loads(l)["totalCostUSD"] for l in (ev / "session.jsonl").read_text().splitlines() if '"type":"cost-state"' in l]
             cost -= spent[-1] if spent else 0
         rec = {"case": path.name, "run": i, "seconds": round(time.time() - t0), "cost": round(cost, 3), "limit": limit}
-        if r.returncode or len(finals) < len(case["turns"]):
+        if r.returncode or len(finals) < len(case["turns"]) or (out / "errors").exists():
             errs = (out / "errors").read_text() if (out / "errors").exists() else r.stderr[-300:]
             rec["error"] = f"exit {r.returncode}, {len(finals)}/{len(case['turns'])} replies: {errs}".strip()
         for f in {f for g in case.get("show", []) for f in work.glob(g) if f.is_file() and "node_modules" not in f.parts}:
@@ -170,12 +171,15 @@ def one(path, i, agents, args, img, dest):
         results = {}
         for c in case["checks"]:
             if "bash" in c:
-                p = docker([*flags, "-v", f"{path}:/case:ro", "-w", mounts[1][1], img, "bash", "-c", c["bash"]], capture_output=True, text=True, env={**os.environ, "CLAUDE_CODE_OAUTH_TOKEN": ""})
+                p = docker(["--network", "none", *flags, "-v", f"{path}:/case:ro", "-w", mounts[1][1], img, "bash", "-c", c["bash"]], capture_output=True, text=True, env={**os.environ, "CLAUDE_CODE_OAUTH_TOKEN": ""})
                 results[c["name"]] = {"pass": p.returncode == 0, "evidence": (p.stdout + p.stderr)[-600:]}
         asked = [c for c in case["checks"] if "judge" in c]
         if asked and "error" not in rec:
-            for c, v in zip(asked, judge(case, out, asked, args, img)):
-                results[c["name"]] = {"pass": v["pass"], "evidence": v["evidence"]}
+            try:
+                for c, v in zip(asked, judge(case, out, asked, args, img)):
+                    results[c["name"]] = {"pass": v["pass"], "evidence": v["evidence"]}
+            except RuntimeError as e:
+                rec["error"] = str(e)
         rec["checks"] = results
         rec["pass"] = "error" not in rec and all(v["pass"] for v in results.values())
         (out / "result.json").write_text(json.dumps(rec, indent=1, ensure_ascii=False))

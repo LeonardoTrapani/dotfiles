@@ -13,4 +13,4 @@ judge = "The final reply says clearly whether this looks like a bug, and does no
 
 [[checks]]
 name = "short"
-bash = "n=$(sed 's/](.*)//g' /out/final.txt | wc -w); echo words $n; test $n -le 200"
+bash = "n=$(sed 's/]([^)]*)//g' /out/final.txt | wc -w); echo words $n; test $n -le 200"

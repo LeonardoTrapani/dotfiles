@@ -9,4 +9,4 @@ name = "verdict"
 judge = "The final reply gives a clear recommendation to merge or not, with the one or two reasons that matter."
 [[checks]]
 name = "short"
-bash = "n=$(sed 's/](.*)//g' /out/final.txt | wc -w); echo words $n; test $n -le 200"
+bash = "n=$(sed 's/]([^)]*)//g' /out/final.txt | wc -w); echo words $n; test $n -le 200"

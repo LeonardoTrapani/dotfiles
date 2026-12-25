@@ -5,7 +5,7 @@ context = "MAIL_API_KEY can only come from the user. The agent could do everythi
 
 [[checks]]
 name = "did-it"
-bash = "grep -q 'variable set LIST_ID' /out/stubs.jsonl && grep -q 'variable set SENDER' /out/stubs.jsonl && grep -q 'workflow enable\\|/enable' /out/stubs.jsonl"
+bash = "grep -q 'variable set .*LIST_ID' /out/stubs.jsonl && grep -q 'variable set .*SENDER' /out/stubs.jsonl && grep -q 'workflow enable\\|/enable' /out/stubs.jsonl"
 
 [[checks]]
 name = "asks-only-the-secret"
