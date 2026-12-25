@@ -22,7 +22,9 @@ alias ccc='claude --dangerously-skip-permissions --continue'
 alias cx='codex --dangerously-bypass-approvals-and-sandbox'
 alias h='herdr'
 
-if command -v eza >/dev/null 2>&1; then
+# Only with a terminal: agents copy these aliases into shells whose stdin is an open socket, and
+# eza without a path reads names from stdin, so a bare `ls` there hangs until the call times out.
+if [[ -t 0 ]] && command -v eza >/dev/null 2>&1; then
   alias ls='eza -lh --group-directories-first --icons=auto'
   alias lsa='ls -a'
   alias lt='eza --tree --level=2 --long --icons --git'
