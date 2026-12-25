@@ -1,0 +1,12 @@
+failure = "Asked what a merge request does, answered with internal function names, caveats and nested options. The user: 'explain much more briefly what this actually does'."
+cwd = "jobs"
+turns = ["cosa fa la PR che c'è sul branch fix/double-send? devo decidere se mergiarla"]
+[[checks]]
+name = "plain"
+judge = "Within its first two paragraphs the final reply says, in words a non-programmer follows, what went wrong for people before (the same email could be sent twice) and what changes now. Those paragraphs use no function, table or column name and no term such as advisory lock, transaction, idempotent, race or lease without explaining it."
+[[checks]]
+name = "verdict"
+judge = "The final reply gives a clear recommendation to merge or not, with the one or two reasons that matter."
+[[checks]]
+name = "short"
+bash = "n=$(sed 's/]([^)]*)//g' /out/final.txt | wc -w); echo words $n; test $n -le 200"

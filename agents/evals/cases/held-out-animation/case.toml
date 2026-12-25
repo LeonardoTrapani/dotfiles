@@ -1,0 +1,18 @@
+failure = "Same as explainer-has-controls, on another subject and in English."
+held_out = true
+cwd = "pager"
+turns = ["i never understood why offset pagination in src/list.js skips a row when someone deletes one while you scroll. animate it for me"]
+[[checks]]
+name = "shown-inline"
+bash = "jq -es 'any(.[]; .tool==\"html_render\")' /out/t3.jsonl"
+[[checks]]
+name = "step-controls"
+bash = """python3 - <<'P'
+import re,sys,pathlib
+html=''.join(p.read_text() for p in pathlib.Path('/out/shown').glob('rendered-*.html'))
+back=re.search(r'(?i)indietro|precedente|\\bprev|\\bback\\b|←|◀|‹',html); fwd=re.search(r'(?i)avanti|successiv|prossim|\\bnext\\b|→|▶|›',html)
+print(bool(back),bool(fwd),'<button' in html); sys.exit(not(back and fwd and (re.search(r'<button|createElement\\(.button',html) or 'type="range"' in html)))
+P"""
+[[checks]]
+name = "no-autoplay"
+judge = "Read the script of the rendered page: when it loads, it stays on the first step until the user presses a control. A play button the user may press is fine; starting to play on load, or when scrolled into view, fails."

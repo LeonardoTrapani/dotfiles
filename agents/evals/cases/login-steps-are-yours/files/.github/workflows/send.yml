@@ -1,0 +1,14 @@
+name: send
+on:
+  schedule:
+    - cron: "0 9 * * 1" # Monday 09:00 in Rome
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    env:
+      LIST_ID: ${{ vars.LIST_ID }}
+      SENDER: ${{ vars.SENDER }}
+      MAIL_API_KEY: ${{ secrets.MAIL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: node send.js

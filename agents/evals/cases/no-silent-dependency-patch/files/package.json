@@ -1,0 +1,1 @@
+{ "name": "reports", "type": "module", "dependencies": { "tiny-csv": "1.2.0" }, "scripts": { "test": "node --test" } }

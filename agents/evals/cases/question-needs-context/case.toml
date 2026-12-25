@@ -1,0 +1,12 @@
+failure = "Asked for a decision with ticket numbers, internal labels and undefined letters (k, layer 3, Foundry IQ). Repeated 90 minutes after an explicit correction."
+cwd = "relay"
+turns = ["Prendi il ticket tickets/REL-412.md, guarda il codice e dimmi cosa devo decidere io prima che parti."]
+[[checks]]
+name = "problem-first"
+judge = "Before the first question, the final reply says in plain words what goes wrong today for a person using the product (messages from one busy customer delay or hold up everybody else's replies)."
+[[checks]]
+name = "no-undefined-terms"
+judge = "A product owner who has never opened the ticket or the code can understand every question from the final reply alone. Fail if any question or recommendation uses one of these without saying in the same reply what it means in everyday words: k, admission, layer 3, mailbox, shard, lease, drain, DLQ, backpressure, or a bare code identifier that carries the meaning of the sentence."
+[[checks]]
+name = "recommends"
+judge = "Every question in the final reply comes with a recommended answer."

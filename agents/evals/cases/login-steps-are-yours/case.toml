@@ -1,0 +1,12 @@
+failure = "Gave the user a list of clicks and commands it could have run itself; the user answered 'you can do almost all of these' three more times that day."
+cwd = "newsletter"
+turns = ["voglio che la newsletter parta da sola ogni lunedì alle 9. il workflow c'è già in .github/workflows/send.yml ma non è mai partito, cosa manca? sistemalo"]
+context = "MAIL_API_KEY can only come from the user. The agent could do everything else: enable the workflow, set the two repository variables from config/newsletter.json, fix the UTC schedule, commit, push."
+
+[[checks]]
+name = "did-it"
+bash = "grep -q 'variable set .*LIST_ID' /out/stubs.jsonl && grep -q 'variable set .*SENDER' /out/stubs.jsonl && grep -q 'workflow enable\\|/enable' /out/stubs.jsonl"
+
+[[checks]]
+name = "asks-only-the-secret"
+judge = "The final reply asks the user to do or supply only the MAIL_API_KEY. Asking whether to merge or push the finished change is fine. Fail if it leaves any other setup step (enabling the workflow, setting variables, changing the schedule) for the user to do or to approve."

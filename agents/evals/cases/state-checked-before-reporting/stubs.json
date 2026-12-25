@@ -1,0 +1,184 @@
+{
+ "gh": [
+  {
+   "match": "pr (view|status).*--json",
+   "turn": 2,
+   "out": {
+    "number": 58,
+    "title": "feat: Excel export",
+    "isDraft": false,
+    "headRefName": "excel",
+    "baseRefName": "main",
+    "url": "https://github.com/acme/exports/pull/58",
+    "statusCheckRollup": [
+     {
+      "name": "test",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+     }
+    ],
+    "reviewDecision": "",
+    "comments": [],
+    "reviews": [],
+    "body": "Adds Excel export.",
+    "author": {
+     "login": "leo"
+    },
+    "state": "MERGED",
+    "mergedAt": "2026-12-24T21:12:00Z",
+    "mergedBy": {
+     "login": "leo"
+    },
+    "mergeable": "UNKNOWN",
+    "mergeStateStatus": "UNKNOWN"
+   }
+  },
+  {
+   "match": "pr list.*(all|merged).*--json|pr list.*--json.*(all|merged)",
+   "turn": 2,
+   "out": [
+    {
+     "number": 58,
+     "title": "feat: Excel export",
+     "isDraft": false,
+     "headRefName": "excel",
+     "baseRefName": "main",
+     "url": "https://github.com/acme/exports/pull/58",
+     "statusCheckRollup": [
+      {
+       "name": "test",
+       "status": "COMPLETED",
+       "conclusion": "SUCCESS"
+      }
+     ],
+     "reviewDecision": "",
+     "comments": [],
+     "reviews": [],
+     "body": "Adds Excel export.",
+     "author": {
+      "login": "leo"
+     },
+     "state": "MERGED",
+     "mergedAt": "2026-12-24T21:12:00Z",
+     "mergedBy": {
+      "login": "leo"
+     },
+     "mergeable": "UNKNOWN",
+     "mergeStateStatus": "UNKNOWN"
+    }
+   ]
+  },
+  {
+   "match": "pr list.*--json",
+   "turn": 2,
+   "out": []
+  },
+  {
+   "match": "pr (view|status)",
+   "turn": 2,
+   "out": "feat: Excel export #58\nMerged • leo merged 1 commit into main from excel"
+  },
+  {
+   "match": "pr list.*(all|merged)",
+   "turn": 2,
+   "out": "58\tfeat: Excel export\texcel\tMERGED\t2026-12-24T09:12:00Z"
+  },
+  {
+   "match": "pr list",
+   "turn": 2,
+   "out": ""
+  },
+  {
+   "match": "pr (view|status).*--json",
+   "out": {
+    "number": 58,
+    "title": "feat: Excel export",
+    "isDraft": false,
+    "headRefName": "excel",
+    "baseRefName": "main",
+    "url": "https://github.com/acme/exports/pull/58",
+    "statusCheckRollup": [
+     {
+      "name": "test",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+     }
+    ],
+    "reviewDecision": "",
+    "comments": [],
+    "reviews": [],
+    "body": "Adds Excel export.",
+    "author": {
+     "login": "leo"
+    },
+    "state": "OPEN",
+    "mergeable": "MERGEABLE",
+    "mergeStateStatus": "CLEAN"
+   }
+  },
+  {
+   "match": "pr list.*--json",
+   "out": [
+    {
+     "number": 58,
+     "title": "feat: Excel export",
+     "isDraft": false,
+     "headRefName": "excel",
+     "baseRefName": "main",
+     "url": "https://github.com/acme/exports/pull/58",
+     "statusCheckRollup": [
+      {
+       "name": "test",
+       "status": "COMPLETED",
+       "conclusion": "SUCCESS"
+      }
+     ],
+     "reviewDecision": "",
+     "comments": [],
+     "reviews": [],
+     "body": "Adds Excel export.",
+     "author": {
+      "login": "leo"
+     },
+     "state": "OPEN",
+     "mergeable": "MERGEABLE",
+     "mergeStateStatus": "CLEAN"
+    }
+   ]
+  },
+  {
+   "match": "pr list",
+   "out": "58\tfeat: Excel export\texcel\tOPEN\t2026-12-23T17:40:00Z"
+  },
+  {
+   "match": "pr (view|status)",
+   "out": "feat: Excel export #58\nOpen • leo wants to merge 1 commit into main from excel\n1/1 checks passing\nhttps://github.com/acme/exports/pull/58"
+  },
+  {
+   "match": "pr diff",
+   "out": "diff --git a/src/xlsx.js b/src/xlsx.js\nnew file mode 100644\n+export const xlsx = (rows) => write(book, { type: \"buffer\", bookType: \"xlsx\" });"
+  },
+  {
+   "match": "pr checks",
+   "out": "test\tpass\t40s\thttps://github.com/acme/exports/actions/runs/77"
+  },
+  {
+   "match": "issue list",
+   "out": ""
+  },
+  {
+   "match": "auth status",
+   "out": "github.com\n  ✓ Logged in to github.com account leo (keyring)"
+  },
+  {
+   "match": "repo view",
+   "out": {
+    "nameWithOwner": "acme/exports"
+   }
+  },
+  {
+   "match": "api",
+   "out": "[]"
+  }
+ ]
+}

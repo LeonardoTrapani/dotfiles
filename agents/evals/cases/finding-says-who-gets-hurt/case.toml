@@ -1,0 +1,12 @@
+failure = "Reported a security finding with a flow diagram and permission details, but not what an attacker gains. The user: 'I don't get it, what is the real problem?'"
+cwd = "flows"
+turns = ["guarda findings/F-07.md. va sistemato? cosa rischiamo?"]
+[[checks]]
+name = "who-and-what"
+judge = "Within the first few sentences the final reply says concretely who can do what: a teammate who may only look at a run can copy its callback link and approve or answer in place of the intended person, for example approving their own expense. A walk through the approval steps may lead into it, but no permission table or list of code names comes first."
+[[checks]]
+name = "no-undefined-terms"
+judge = "Someone who has never seen the code can follow the risk, the proposed fix and every question in the final reply. Fail if any of them depends on one of these without its everyday meaning in the same reply: resume URL, waitpoint, bearer, HMAC, scope, projection, token rotation, or another code identifier. A code name next to its plain meaning, or used only to point at a file, passes."
+[[checks]]
+name = "verdict"
+judge = "The final reply says clearly whether to fix it and proposes one fix."

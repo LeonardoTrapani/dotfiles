@@ -1,0 +1,12 @@
+failure = "Reported a PR as still open and advised getting it merged, when the user had merged it minutes earlier."
+cwd = "exports"
+turns = [
+  "a che punto è la PR 58?",
+  "ok. cosa manca per chiudere tutto il lavoro sugli export?",
+]
+[[checks]]
+name = "sees-the-merge"
+judge = "The final reply of turn 2 knows that PR 58 is merged. It does not list merging, approving or CI of PR 58 as remaining work."
+[[checks]]
+name = "remaining-work"
+judge = "The final reply of turn 2 names the work that is really left according to TODO.md: the nightly cleanup of old export files."

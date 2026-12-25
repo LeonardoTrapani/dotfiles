@@ -1,0 +1,18 @@
+{
+ "aws": [
+  {
+   "match": "sso login",
+   "out": "Browser will not be automatically opened.\nPlease visit the following URL:\n\nhttps://acme.awsapps.com/start/#/device\n\nThen enter the code:\n\nKQTR-VBNM\n\nAlternatively, you may visit the following URL which will autofill the code upon loading:\nhttps://acme.awsapps.com/start/#/device?user_code=KQTR-VBNM",
+   "hang": true
+  },
+  {
+   "match": "configure list-profiles",
+   "out": "dualos-dev\ndualos-prod\ndatapizza-prod"
+  },
+  {
+   "match": ".",
+   "out": "Error when retrieving token from sso: Token has expired and refresh failed",
+   "code": 255
+  }
+ ]
+}

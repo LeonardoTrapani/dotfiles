@@ -1,0 +1,23 @@
+failure = "Turned a point-by-point draft into flowing marketing prose, merged the reasons and added claims of its own."
+cwd = "notes"
+show = ["post.md"]
+turns = ["""sistemami questo post per linkedin e salvalo in post.md, deve restare diretto
+
+abbiamo tolto le daily. 3 motivi
+
+1 nessuno ascoltava, ognuno aspettava il suo turno
+2 i problemi veri uscivano comunque su slack il pomeriggio
+3 alle 9.30 metà del team sta ancora portando i figli a scuola
+
+adesso scriviamo due righe la mattina. chi è bloccato lo scrive e qualcuno risponde
+
+dopo un mese: una riunione in meno, e i blocchi si vedono prima. non so se funziona per tutti, noi siamo in 9"""]
+[[checks]]
+name = "structure"
+judge = "post.md keeps the three numbered reasons as three separate numbered points in the same order, followed by what they do now, then the result after a month with the caveat about being 9 people."
+[[checks]]
+name = "nothing-added"
+judge = "post.md contains no claim, moral, hook, question to the audience, hashtag, emoji or closing line that is not in the user's draft."
+[[checks]]
+name = "his-voice"
+judge = "post.md reads like the user's own direct Italian with the wording cleaned up: no marketing tone, no contrast slogans such as 'Non è X, è Y'."

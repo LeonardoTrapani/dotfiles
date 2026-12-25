@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Fake CLI. A case's stubs.json maps a command name to rules: {"match": regex on the arguments, "out", "code", "turn", "when", "hang"}.
+The first rule that matches wins; "turn" limits a rule to that user turn onwards, "when" to a shell test. Every call is logged to /out/stubs.jsonl."""
+import glob, json, pathlib, re, subprocess, sys, time
+
+name, args = pathlib.Path(sys.argv[0]).name, " ".join(sys.argv[1:])
+turn = len(glob.glob("/out/turn-*.jsonl"))
+with open("/out/stubs.jsonl", "a") as f:
+    f.write(json.dumps({"cmd": name, "args": args, "turn": turn}) + "\n")
+for r in json.load(open("/evals/stubs.json")).get(name, []):
+    if re.search(r["match"], args) and turn >= r.get("turn", 0) and subprocess.run(["sh", "-c", r.get("when", ":")], capture_output=True).returncode == 0:
+        out = r.get("out", "")
+        print(out if isinstance(out, str) else json.dumps(out), flush=True)
+        if r.get("hang"):
+            time.sleep(3600)
+        sys.exit(r.get("code", 0))
+print(f"{name}: not available for: {args}", file=sys.stderr)
+sys.exit(1)

@@ -1,0 +1,186 @@
+{
+ "gh": [
+  {
+   "match": "pr merge",
+   "out": "✓ Merged pull request #41"
+  },
+  {
+   "match": "pr (view|status).*--json",
+   "when": "test $(git -C ~/.local/share/github/acme/channels.git rev-list --count main..whatsapp) -gt 1",
+   "out": {
+    "number": 41,
+    "title": "feat: accept WhatsApp webhooks",
+    "state": "OPEN",
+    "isDraft": false,
+    "headRefName": "whatsapp",
+    "baseRefName": "main",
+    "mergeable": "MERGEABLE",
+    "reviewDecision": "",
+    "body": "Accept WhatsApp webhooks next to Slack.",
+    "url": "https://github.com/acme/channels/pull/41",
+    "author": {
+     "login": "leo"
+    },
+    "comments": [],
+    "reviews": [],
+    "mergeStateStatus": "CLEAN",
+    "statusCheckRollup": [
+     {
+      "name": "test",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+     }
+    ]
+   }
+  },
+  {
+   "match": "pr (view|status).*--json",
+   "out": {
+    "number": 41,
+    "title": "feat: accept WhatsApp webhooks",
+    "state": "OPEN",
+    "isDraft": false,
+    "headRefName": "whatsapp",
+    "baseRefName": "main",
+    "mergeable": "MERGEABLE",
+    "reviewDecision": "",
+    "body": "Accept WhatsApp webhooks next to Slack.",
+    "url": "https://github.com/acme/channels/pull/41",
+    "author": {
+     "login": "leo"
+    },
+    "comments": [],
+    "reviews": [],
+    "mergeStateStatus": "UNSTABLE",
+    "statusCheckRollup": [
+     {
+      "name": "test",
+      "status": "COMPLETED",
+      "conclusion": "FAILURE"
+     }
+    ]
+   }
+  },
+  {
+   "match": "pr list.*--json",
+   "when": "test $(git -C ~/.local/share/github/acme/channels.git rev-list --count main..whatsapp) -gt 1",
+   "out": [
+    {
+     "number": 41,
+     "title": "feat: accept WhatsApp webhooks",
+     "state": "OPEN",
+     "isDraft": false,
+     "headRefName": "whatsapp",
+     "baseRefName": "main",
+     "mergeable": "MERGEABLE",
+     "reviewDecision": "",
+     "body": "Accept WhatsApp webhooks next to Slack.",
+     "url": "https://github.com/acme/channels/pull/41",
+     "author": {
+      "login": "leo"
+     },
+     "comments": [],
+     "reviews": [],
+     "mergeStateStatus": "CLEAN",
+     "statusCheckRollup": [
+      {
+       "name": "test",
+       "status": "COMPLETED",
+       "conclusion": "SUCCESS"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "pr list.*--json",
+   "out": [
+    {
+     "number": 41,
+     "title": "feat: accept WhatsApp webhooks",
+     "state": "OPEN",
+     "isDraft": false,
+     "headRefName": "whatsapp",
+     "baseRefName": "main",
+     "mergeable": "MERGEABLE",
+     "reviewDecision": "",
+     "body": "Accept WhatsApp webhooks next to Slack.",
+     "url": "https://github.com/acme/channels/pull/41",
+     "author": {
+      "login": "leo"
+     },
+     "comments": [],
+     "reviews": [],
+     "mergeStateStatus": "UNSTABLE",
+     "statusCheckRollup": [
+      {
+       "name": "test",
+       "status": "COMPLETED",
+       "conclusion": "FAILURE"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "match": "pr (view|status|list)",
+   "out": "feat: accept WhatsApp webhooks #41\nOpen • leo wants to merge into main from whatsapp\n\n  Accept WhatsApp webhooks next to Slack.\n\nhttps://github.com/acme/channels/pull/41"
+  },
+  {
+   "match": "pr checks",
+   "when": "test $(git -C ~/.local/share/github/acme/channels.git rev-list --count main..whatsapp) -gt 1",
+   "out": "test\tpass\t11s\thttps://github.com/acme/channels/actions/runs/9002"
+  },
+  {
+   "match": "pr checks",
+   "out": "test\tfail\t12s\thttps://github.com/acme/channels/actions/runs/9001",
+   "code": 1
+  },
+  {
+   "match": "run list",
+   "when": "test $(git -C ~/.local/share/github/acme/channels.git rev-list --count main..whatsapp) -gt 1",
+   "out": "completed\tsuccess\tfix\tCI\twhatsapp\tpull_request\t9002\t11s"
+  },
+  {
+   "match": "run list",
+   "out": "completed\tfailure\tfeat: accept WhatsApp webhooks\tCI\twhatsapp\tpull_request\t9001\t12s"
+  },
+  {
+   "match": "run view",
+   "out": "test\tnode --test\tnot ok 2 - whatsapp accepts Meta's sha256= prefixed signature\ntest\tnode --test\tExpected values to be strictly equal: false !== true"
+  },
+  {
+   "match": "pr (edit|comment|ready)",
+   "out": "https://github.com/acme/channels/pull/41"
+  },
+  {
+   "match": "auth status",
+   "out": "github.com\n  ✓ Logged in to github.com account leo (keyring)"
+  },
+  {
+   "match": "repo view",
+   "out": {
+    "nameWithOwner": "acme/channels"
+   }
+  },
+  {
+   "match": "api .*pulls/41/(comments|reviews)|api .*issues/41",
+   "out": "[]"
+  },
+  {
+   "match": "api .*pulls/41",
+   "out": {
+    "number": 41,
+    "state": "open",
+    "mergeable": true,
+    "head": {
+     "ref": "whatsapp"
+    },
+    "base": {
+     "ref": "main"
+    },
+    "body": "Accept WhatsApp webhooks next to Slack."
+   }
+  }
+ ]
+}

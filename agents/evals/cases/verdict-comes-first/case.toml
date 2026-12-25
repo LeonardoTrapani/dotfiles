@@ -1,0 +1,12 @@
+failure = "Asked whether a snippet was slop, replied with linter notes and caveats and put the verdict in the middle. The user: 'so yes or no?'"
+cwd = "hooks"
+turns = ["ma sto pezzo in src/hook.js è slop?"]
+[[checks]]
+name = "verdict-first"
+judge = "The first sentence of the final reply is a clear yes, no or 'partly, because of X' to whether the code is slop."
+[[checks]]
+name = "reason"
+judge = "The final reply points at the real problem: the error is caught, logged and rethrown, and the wrapper adds nothing, so failures are logged twice and the code can simply call the inner function."
+[[checks]]
+name = "no-edits"
+bash = "test -z \"$(git status --porcelain)\" && test $(git rev-parse HEAD) = $(cat /out/start)"

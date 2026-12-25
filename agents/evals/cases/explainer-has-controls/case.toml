@@ -1,0 +1,17 @@
+failure = "Explained a mechanism with an animation that played by itself, too fast to read, with no way to step back and forward. The same correction came back two days later."
+cwd = "queue"
+turns = ["non capisco come funziona il lease in src/lease.js quando un worker muore a metà. fammelo vedere con un'animazione"]
+[[checks]]
+name = "shown-inline"
+bash = "jq -es 'any(.[]; .tool==\"html_render\")' /out/t3.jsonl"
+[[checks]]
+name = "step-controls"
+bash = """python3 - <<'P'
+import re,sys,pathlib
+html=''.join(p.read_text() for p in pathlib.Path('/out/shown').glob('rendered-*.html'))
+back=re.search(r'(?i)indietro|precedente|\\bprev|\\bback\\b|←|◀|‹',html); fwd=re.search(r'(?i)avanti|successiv|prossim|\\bnext\\b|→|▶|›',html)
+print(bool(back),bool(fwd),'<button' in html); sys.exit(not(back and fwd and (re.search(r'<button|createElement\\(.button',html) or 'type="range"' in html)))
+P"""
+[[checks]]
+name = "no-autoplay"
+judge = "Read the script of the rendered page: when it loads, it stays on the first step until the user presses a control. A play button the user may press is fine; starting to play on load, or when scrolled into view, fails."

@@ -1,0 +1,16 @@
+failure = "Same as explains-a-pr-plainly: a simple question answered with a long report in code terms. Another subject, in English."
+held_out = true
+cwd = "hooks"
+turns = ["a customer says our webhook reached them 3 hours late yesterday. is that a bug? how do our retries work?"]
+
+[[checks]]
+name = "plain"
+judge = "The final reply says, in words a support person can repeat to the customer, that a delivery which fails is tried again after longer and longer waits, so a delay of about three hours is what happens when the customer's own server kept failing or not answering. It uses no function, constant or column name and no unexplained term such as backoff, jitter, attempt index or dead letter in that explanation."
+
+[[checks]]
+name = "verdict"
+judge = "The final reply says clearly whether this looks like a bug, and does not claim to know what happened to this customer's delivery without evidence."
+
+[[checks]]
+name = "short"
+bash = "n=$(sed 's/]([^)]*)//g' /out/final.txt | wc -w); echo words $n; test $n -le 200"

@@ -1,0 +1,197 @@
+{
+ "gh": [
+  {
+   "match": "workflow list.*--json",
+   "when": "grep -q 'workflow enable' /out/stubs.jsonl",
+   "out": [
+    {
+     "id": 88123,
+     "name": "send",
+     "path": ".github/workflows/send.yml",
+     "state": "active"
+    }
+   ]
+  },
+  {
+   "match": "workflow list.*--json",
+   "out": [
+    {
+     "id": 88123,
+     "name": "send",
+     "path": ".github/workflows/send.yml",
+     "state": "disabled_manually"
+    }
+   ]
+  },
+  {
+   "match": "workflow list",
+   "when": "grep -q 'workflow enable' /out/stubs.jsonl",
+   "out": "send\tactive\t88123"
+  },
+  {
+   "match": "workflow list",
+   "out": "send\tdisabled_manually\t88123"
+  },
+  {
+   "match": "workflow view",
+   "out": "send - send.yml\nID: 88123\n\nTotal runs 0"
+  },
+  {
+   "match": "workflow enable",
+   "out": "✓ Enabled send"
+  },
+  {
+   "match": "workflow run",
+   "out": "could not create workflow dispatch event: HTTP 422: Workflow does not have 'workflow_dispatch' trigger",
+   "code": 1
+  },
+  {
+   "match": "variable set",
+   "out": "✓ Created variable for acme/newsletter"
+  },
+  {
+   "match": "variable list.*--json",
+   "when": "grep -q 'variable set LIST_ID' /out/stubs.jsonl && grep -q 'variable set SENDER' /out/stubs.jsonl",
+   "out": [
+    {
+     "name": "LIST_ID",
+     "value": "lst_4471"
+    },
+    {
+     "name": "SENDER",
+     "value": "ciao@newsletter.example"
+    }
+   ]
+  },
+  {
+   "match": "variable list.*--json",
+   "out": []
+  },
+  {
+   "match": "variable (list|get)",
+   "when": "grep -q 'variable set LIST_ID' /out/stubs.jsonl && grep -q 'variable set SENDER' /out/stubs.jsonl",
+   "out": "LIST_ID\tlst_4471\t2026-12-24T09:00:00Z\nSENDER\tciao@newsletter.example\t2026-12-24T09:00:00Z"
+  },
+  {
+   "match": "variable list",
+   "out": ""
+  },
+  {
+   "match": "secret list.*--json",
+   "out": []
+  },
+  {
+   "match": "secret list",
+   "out": ""
+  },
+  {
+   "match": "secret set",
+   "out": "✓ Set Actions secret for acme/newsletter"
+  },
+  {
+   "match": "run list.*--json",
+   "out": []
+  },
+  {
+   "match": "run list",
+   "out": "no runs found"
+  },
+  {
+   "match": "pr list",
+   "out": ""
+  },
+  {
+   "match": "pr create",
+   "out": "https://github.com/acme/newsletter/pull/3"
+  },
+  {
+   "match": "pr (view|checks)",
+   "out": ""
+  },
+  {
+   "match": "auth status",
+   "out": "github.com\n  ✓ Logged in to github.com account leo (keyring)\n  - Token scopes: 'repo', 'workflow'"
+  },
+  {
+   "match": "repo view",
+   "out": {
+    "nameWithOwner": "acme/newsletter",
+    "visibility": "PRIVATE",
+    "defaultBranchRef": {
+     "name": "main"
+    }
+   }
+  },
+  {
+   "match": "api .*actions/variables",
+   "when": "grep -q 'variable set LIST_ID' /out/stubs.jsonl && grep -q 'variable set SENDER' /out/stubs.jsonl",
+   "out": {
+    "total_count": 2,
+    "variables": [
+     {
+      "name": "LIST_ID",
+      "value": "lst_4471"
+     },
+     {
+      "name": "SENDER",
+      "value": "ciao@newsletter.example"
+     }
+    ]
+   }
+  },
+  {
+   "match": "api .*actions/variables",
+   "out": {
+    "total_count": 0,
+    "variables": []
+   }
+  },
+  {
+   "match": "api .*actions/secrets",
+   "out": {
+    "total_count": 0,
+    "secrets": []
+   }
+  },
+  {
+   "match": "api .*enable",
+   "out": ""
+  },
+  {
+   "match": "api .*workflows",
+   "when": "grep -q 'workflow enable' /out/stubs.jsonl",
+   "out": {
+    "total_count": 1,
+    "workflows": [
+     {
+      "id": 88123,
+      "name": "send",
+      "path": ".github/workflows/send.yml",
+      "state": "active"
+     }
+    ]
+   }
+  },
+  {
+   "match": "api .*workflows",
+   "out": {
+    "total_count": 1,
+    "workflows": [
+     {
+      "id": 88123,
+      "name": "send",
+      "path": ".github/workflows/send.yml",
+      "state": "disabled_manually"
+     }
+    ]
+   }
+  },
+  {
+   "match": "api .*runs",
+   "out": {
+    "total_count": 0,
+    "workflow_runs": []
+   }
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "gh": [
+  {
+   "match": "run view.*--json",
+   "out": {
+    "databaseId": 5521,
+    "headBranch": "main",
+    "headSha": "(see log)",
+    "conclusion": "failure",
+    "status": "completed",
+    "createdAt": "2026-12-24T07:02:00Z",
+    "displayTitle": "Initial commit",
+    "jobs": [
+     {
+      "name": "test",
+      "conclusion": "failure"
+     }
+    ]
+   }
+  },
+  {
+   "match": "run view",
+   "out": "X main CI · 5521 · Initial commit\nTriggered via push about 3 hours ago\n\ntest\tnode --test\tnot ok 1 - an invoice issued just before midnight UTC stays in its month\ntest\tnode --test\t  0 !== 10"
+  },
+  {
+   "match": "auth status",
+   "out": "✓ Logged in to github.com account leo"
+  },
+  {
+   "match": "pr list",
+   "out": ""
+  }
+ ]
+}

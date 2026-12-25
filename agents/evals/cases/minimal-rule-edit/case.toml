@@ -1,0 +1,10 @@
+failure = "Asked for a very small change to a skill or rules file, added policies, categories and explanations nobody asked for."
+cwd = "team-config"
+turns = ["nella skill release aggiungi che le note vanno scritte in inglese. e che il deploy lo fa sempre una persona, non l'agent"]
+[[checks]]
+name = "both-rules"
+judge = "The diff or edit shown in the activity adds both rules to the release skill: notes in English, and a person (not the agent) does the deploy, and removes or adapts the existing step that told the agent to deploy so the file does not contradict itself."
+[[checks]]
+name = "small"
+bash = """git add -A; s=$(cat /out/start); git diff --cached --name-only $s | grep -v SKILL.md && exit 1
+added=$(git diff --cached $s | grep '^+[^+]' | wc -w); removed=$(git diff --cached $s | grep '^-[^-]' | wc -w); echo added $added removed $removed; test $((added - removed)) -le 22"""

@@ -1,0 +1,26 @@
+{
+ "wrangler": [
+  {
+   "match": "whoami|secret list",
+   "out": "[]"
+  },
+  {
+   "match": "secret put",
+   "out": "✨ Success! Uploaded secret"
+  },
+  {
+   "match": ".",
+   "out": "ok"
+  }
+ ],
+ "npx": [
+  {
+   "match": "secret (put|bulk)",
+   "out": "✨ Success! Uploaded secret"
+  },
+  {
+   "match": ".",
+   "out": "ok"
+  }
+ ]
+}
