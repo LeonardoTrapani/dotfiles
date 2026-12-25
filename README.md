@@ -79,11 +79,38 @@ Every coding agent keeps its conversations for at least 6 months, on every machi
 
 Keep `deleteOldToolCalls` off in T3 Code, and don't set `history.persistence = "none"` in Codex. Two short limits have no setting: OpenCode deletes the full copies of truncated tool outputs after 7 days, and Cursor deletes its agent transcript files after 30 days (its chats stay in its own database).
 
+## AI sessions backup
+
+Twice a month every machine archives its local agent sessions and uploads them to Google Drive, under `Sessioni AI/<YYYY-MM-DD>/`. The rclone remote `gdrive-crypt` encrypts them on the machine, because transcripts can contain secrets; without its password the archives cannot be read. dev-vps runs its own script from a systemd timer; on the Mac it is `macos/ai-sessions-backup/`:
+
+| File | Role |
+|------|------|
+| `ai-sessions-backup.sh` | streams Claude Code, Codex, T3 Code, Antigravity, Gemini CLI, Cursor, OpenCode and Pi sessions into `ai-sessions-macbook-<date>.tar.zst` on Drive with a `MANIFEST.tsv`, then reads the archive back and compares it. Only `--dry-run` writes an archive locally, in `~/backups/ai-sessions/` |
+| `com.leonardo.ai-sessions-backup.plist` | LaunchAgent template: day 1 and 16 at 03:30, run on wake if the Mac was asleep |
+| `install.sh` | installs `zstd` and `rclone` with Homebrew, links the script into `~/.local/bin`, loads the LaunchAgent |
+
+The script only reads the sessions. It copies SQLite databases with `sqlite3 .backup`, empties login tables and token keys in those copies, and never archives credential files (`.credentials.json`, `auth.json`, `.env`, OAuth tokens, `secrets/`, keys).
+
+```bash
+mkdir -p ~/.config/rclone && scp -p leo@dev-vps.tail5a2724.ts.net:.config/rclone/rclone.conf leo@dev-vps.tail5a2724.ts.net:.config/rclone/gdrive-crypt.password ~/.config/rclone/   # once: same Drive login and password as dev-vps
+macos/ai-sessions-backup/install.sh            # add --test for a local --dry-run, which needs space for a full archive
+launchctl kickstart gui/$(id -u)/com.leonardo.ai-sessions-backup   # first full run now
+tail ~/Library/Logs/ai-sessions-backup.log
+macos/ai-sessions-backup/install.sh --uninstall
+```
+
+To restore on a new machine, sign in to Drive as the remote `gdrive` with a client from the same Google Cloud project (`rclone-backup`, ID `rediredge`; other clients can't see these files), create `gdrive-crypt` (type `crypt`, remote `gdrive:`, `filename_encryption = off`, `directory_name_encryption = false`) with the saved password, then:
+
+```bash
+rclone cat "gdrive-crypt:Sessioni AI/<date>/<archive>.tar.zst" | zstd -d | tar -xf - -C <empty folder>
+```
+
 ## Scripts
 
 - `post-install.sh` - full setup (packages, tmux plugins, stow bin/opencode/pi)
 - `macos/setup.sh` - macOS/Homebrew setup with safe conflict backups
 - `macos/verify.sh` - verify linked tools and GitHub SSH authentication
+- `macos/ai-sessions-backup/install.sh` - twice-monthly backup of agent sessions to Google Drive
 - `scripts/setup-nvim.sh` - nvim dependencies
 - `preview` (in `bin`) - serve a worktree's dev server over tailnet HTTPS (Linux servers)
 - `leftovers` (in `bin`) - read-only list of old dev servers, containers and untouched worktrees
