@@ -1,63 +1,70 @@
 ---
 name: catch-up
-description: Trigger this if the user says “catch up” or “catch me up”.
+description: Trigger this if the user says 'catch up' or 'catch me up'.
 ---
 
-# Catch up
+# Catch Up
 
-Get the user back into an old thread with little effort, or clear it out if the
-work is no longer needed.
+Get the user back into flow on an old thread with minimal cognitive load, or
+clear it out if the work is no longer needed.
 
-“Catch up” lets you rebase this thread's own branch and push it with
-`--force-with-lease`. Closing a PR or issue, commenting on someone else's,
-stopping processes and settling the thread wait for the user's yes. Never merge,
-and never close a teammate's PR.
+A "catch up" request authorizes closing this thread's own PRs/issues, posting
+the teammate handoff comment, rebasing with `--force-with-lease`, cleaning up
+task-started resources, and settling on Drop. Never merge or close a teammate's
+PR. Use `leaving-pr-comments` for every GitHub comment.
 
-## 1. Check whether the work is still needed
+## 1. Check if the work is still needed
 
-Fetch `origin`, then check the live PR and the current default branch:
+Fetch latest `origin` and verify against live GitHub and the current default
+branch:
 
 - Was our PR already merged or closed?
-- Does the problem still exist on the default branch, or was it fixed, removed
-  or made obsolete?
-- Is a teammate further along, with a merged fix or a more complete open PR?
-- Does it still deserve the user's attention?
+- Does the problem still exist on the default branch (not fixed, removed, or
+  obsoleted by newer architecture)?
+- Is a core teammate already further along (merged fix or further-along open
+  PR)?
+- Is it still significant enough to deserve the user's attention?
 
-**Drop** only on clear evidence. When it is borderline, **continue**.
+Choose **DROP** only when the evidence is clear. Choose **CONTINUE** when the
+work is still needed or when dropping is a borderline call.
 
-## 2a. Drop
+## 2A. DROP — close, notify, clean up, settle
 
-Change nothing yet. Say in plain words why the work is no longer needed, with
-the link that proves it, then list what you would do and ask for one yes:
+1. **Close:** Close this thread's open PR(s) and obsolete issues we opened,
+   with a one-line reason. If closing in favor of a teammate's *open* PR, leave
+   the shared bug/feature issue open for their PR to close.
+2. **Notify:** If closed in favor of a teammate's open PR, comment on their PR
+   saying ours (link it) was closed in favor of theirs and asking them to let
+   the user know directly if theirs won't merge.
+3. **Clean up:** Stop task-started processes and resources (dev servers,
+   watchers, tunnels, preview processes, temp databases/branches) strictly by
+   recorded handle (task ID, PID after checking its command line, DB/branch
+   name) — never by port, process name, or pattern. Leave shared data,
+   unhandled items, and user-owned dirty worktree files untouched and note
+   them. In T3 Code, call `unwatch_pull_request` if watching.
+4. **Settle:** If every close and comment succeeded, call `t3_thread_organize`
+   with `settle` as your last tool call when in T3 Code, then post a brief
+   receipt. On any failure, report the blocker and leave the thread unsettled.
 
-1. **Close** this thread's open PRs and the obsolete issues we opened, each with
-   a one-line reason. When a teammate's open PR replaces ours, leave the shared
-   issue open for theirs to close.
-2. **Tell the teammate** on their open PR that ours (linked) was closed in favor
-   of it, and to tell the user if it won't merge. Show the text, which says an
-   agent wrote it for the user.
-3. **Clean up** what this thread started: servers, watchers, tunnels, temporary
-   databases and branches. Name each by its recorded handle, never by port,
-   process name or pattern. Leave shared data and uncommitted files alone.
-4. **Settle** the thread.
+## 2B. CONTINUE — modernize and ELI5
 
-After the yes, do them in that order. In T3 Code, unwatch the PR before closing
-it, and settle last with `t3_thread_organize`, only if everything else worked.
-Report what failed.
-
-## 2b. Continue
-
-1. **Update the branch.** Read what changed on the base since the branch split:
-   a clean rebase does not prove the code still fits.
-   - If it no longer fits, don't push. Name the smallest rewrite in the summary.
-   - If it fits, rebase on the fresh base, in a separate worktree when this one
-     has uncommitted edits. Check the result with `git range-diff`, run the
-     checks for the touched area, and push with `--force-with-lease` against the
-     old head SHA.
-   - With no PR yet, rebase only a clean local branch and don't push.
-2. **Summarize** so the user can read it in 15 seconds, with no commit log:
-   - **What this is:** the problem and why it still matters, in one sentence.
-   - **Where it stands:** the PR link, what is built, what the update changed,
-     and the current checks and reviews.
-   - **What's left:** one to three real blockers or tasks.
-   - **Next step:** one action or one decision, recommendation first.
+1. **Modernize:**
+   - Check base-branch changes since divergence for conceptual conflicts
+     (changed APIs, invariants, or deleted/moved paths) — a clean rebase does
+     not prove the implementation still fits.
+   - If the goal still holds but the implementation no longer fits, stop before
+     pushing and note the smallest credible rewrite in the ELI5.
+   - Otherwise rebase onto the freshly fetched base (use a disposable worktree
+     if the active one has uncommitted user edits), verify intent with
+     `git range-diff`, run focused checks for the touched area, and push with
+     `--force-with-lease` against the pre-rebase head SHA.
+   - With no PR yet, rebase a clean local branch onto latest base and leave
+     dirty edits untouched.
+2. **ELI5:** Leave the thread unsettled and summarize in plain English so the
+   user can scan it in 15 seconds (no commit logs or diff play-by-play):
+   - **What this is:** one sentence on the problem and why it still matters.
+   - **Where it's at:** PR/issue link, what's built, rebase/rework status, and
+     live CI/review state.
+   - **What's left:** 1–3 bullets on actual blockers or remaining work.
+   - **Next step:** one concrete action or single decision, recommendation
+     first.
