@@ -57,12 +57,15 @@ def writers(path):
     return found
 
 
+def last(text, lines):
+    return "\n".join(text.rstrip().splitlines()[-lines:]) if lines > 0 else ""
+
+
 def show(path, lines):
     with open(path, "rb") as f:
         f.seek(0, os.SEEK_END)
         f.seek(max(0, f.tell() - 65536))
-        tail = f.read().decode("utf8", "replace").splitlines()[-lines:]
-    print("\n".join(tail))
+        print(last(f.read().decode("utf8", "replace"), lines))
 
 
 def wait_log(a, over):
@@ -87,7 +90,7 @@ def wait_log(a, over):
                     if ok and ok.search(line):
                         return 0, f"matched: {line.strip()[:200]}"
                 # Claude Code keeps a background task's file open and signs it off with this line.
-                done = re.match(rb"\[exited with code (\d+)\]", rest or (whole[-1] if whole else b""))
+                done = next(filter(None, (re.match(rb"\[exited with code (\d+)\]\s*$", raw) for raw in (*whole, rest))), None)
                 if done:
                     code = int(done.group(1))
                     return (1 if code or ok else 0), f"the task exited with code {code}" + (" and --ok never appeared" if ok else "")
@@ -112,11 +115,9 @@ def alive(pid):
         return False
     except PermissionError:
         return True
-    try:  # a zombie has finished; its parent just has not asked
-        with open(f"/proc/{pid}/stat") as f:
-            return f.read().rpartition(")")[2].split()[0] != "Z"
-    except OSError:
-        return True
+    # A zombie has finished; its parent just has not asked.
+    state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    return bool(state) and state[0] != "Z"
 
 
 def wait_pid(a, over):
@@ -145,8 +146,11 @@ def wait_url(a, over):
 
 
 def glab(path):
-    r = subprocess.run(["glab", "api", f"projects/:id/{path}"], capture_output=True, text=True)
-    if r.returncode == 0 and (path.endswith("trace") or r.stdout[:1] in "[{"):
+    try:
+        r = subprocess.run(["glab", "api", f"projects/:id/{path}"], capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        return None, "no answer in 30 s"
+    if r.returncode == 0 and (path.endswith("trace") or r.stdout[:1] in ("[", "{")):
         return r.stdout, None
     return None, (r.stderr or r.stdout).strip()[:300]
 
@@ -176,7 +180,7 @@ def wait_gitlab(a, over):
         trace, _ = glab(f"jobs/{job}/trace")
         clean = re.sub(r"\x1b\[[0-9;]*[A-Za-z]|section_(start|end):\d+:\S*|\r", "", trace or "")
         clean = re.sub(r"(?m)^\d{4}-\d\d-\d\dT[\d:.]+Z \d\d[OE][+ ]?", "", clean)
-        print("\n".join(clean.rstrip().splitlines()[-a.lines:]))
+        print(last(clean, a.lines))
     return (0 if status == "success" else 1), status
 
 
@@ -196,6 +200,12 @@ def main():
         g = sub.add_parser(kind, parents=[both])
         g.add_argument("id")
     a = p.parse_args()
+    if a.what == "url" and not re.match(r"https?://[^/]", a.url):
+        p.error("the URL must start with http:// or https://")
+    if a.what == "pid" and min(a.pids) <= 0:
+        p.error("a PID is a positive number")
+    if a.what in ("pipeline", "job") and not shutil.which("glab"):
+        p.error("glab is not installed")
     start = time.monotonic()
     run = {"log": wait_log, "pid": wait_pid, "url": wait_url}.get(a.what, wait_gitlab)
     code, why = run(a, lambda: time.monotonic() - start >= a.limit)
