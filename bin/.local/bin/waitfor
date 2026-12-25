@@ -100,7 +100,7 @@ def wait_log(a, over):
                 alive = writers(a.file)
                 if alive is not None and not alive:
                     idle = idle or checked
-                    if checked - idle >= GRACE:
+                    if checked - idle >= GRACE and os.path.getsize(a.file) == size:  # else read the last words first
                         return (1, "nothing writes to it any more and --ok never appeared") if ok else (0, "nothing writes to it any more")
                 else:
                     idle = None
