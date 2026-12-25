@@ -17,6 +17,7 @@ Regexes are Python's, matched per line, against the whole file. For GitHub use `
 import argparse, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.request
 
 LOCAL, REMOTE = 0.25, 5.0  # seconds between looks at this machine, and at a server
+LOOK = 1.0 if os.path.isdir("/proc/self/fdinfo") else 3.0  # between searches for a log's writer: lsof on macOS is slow
 GRACE = 3.0  # a log must have no writer this long: steps of one job reopen it
 GONE = {"success", "failed", "canceled", "skipped", "manual"}
 
@@ -94,7 +95,7 @@ def wait_log(a, over):
                 if done:
                     code = int(done.group(1))
                     return (1 if code or ok else 0), f"the task exited with code {code}" + (" and --ok never appeared" if ok else "")
-            elif time.monotonic() - checked > 1:
+            elif time.monotonic() - checked > LOOK:
                 checked = time.monotonic()
                 alive = writers(a.file)
                 if alive is not None and not alive:
