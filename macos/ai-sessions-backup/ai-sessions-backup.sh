@@ -76,7 +76,7 @@ STAGE="$OUT/.staging-$HOST_TAG-$DATE-$$"
 cleanup() { rm -rf -- "$STAGE" "$LOCK"; }
 trap cleanup EXIT
 exec > >(tee -a "$LOG") 2>&1
-trap 'log "ERRORE alla riga $LINENO (exit $?)"' ERR
+trap 'log "ERRORE alla riga $LINENO (exit $?)${rel:+ su $rel}"' ERR
 
 log "=== avvio backup $HOST_TAG (dry_run=$DRY_RUN) ==="
 command -v sqlite3 >/dev/null || { log "ERRORE: sqlite3 non trovato"; exit 1; }
@@ -186,6 +186,29 @@ fi
 T3_SCRUB="auth_sessions auth_pairing_links auth_connect_devices peer_environment_links issue_tracker_accounts scheduled_task_webhook_pending scheduled_task_webhook_replay_keys scheduled_task_webhook_deliveries scheduled_task_webhook_relay_deliveries"
 CODEX_SCRUB="remote_control_enrollments"
 VSCDB_WHERE="lower(key) LIKE '%token%' OR lower(key) LIKE '%auth%' OR lower(key) LIKE '%secret%' OR lower(key) LIKE '%password%' OR lower(key) LIKE '%apikey%' OR lower(key) LIKE '%api_key%' OR lower(key) LIKE '%credential%' OR lower(key) LIKE '%session_key%' OR lower(key) LIKE 'secret://%'"
+sig() { local f; for f in "$1" "$1-wal"; do if [ "$BSD_STAT" -eq 1 ]; then stat -f '%i %z %Fm' "$f"; else stat -c '%i %s %y' "$f"; fi 2>/dev/null || echo assente; done; }
+copy_db() {  # $1 = database, $2 = copia. Non scrive mai accanto all'originale
+  local before count
+  for _ in 1 2 3; do
+    rm -f -- "$2" "$2-wal" "$2-shm" "$2-journal"
+    # dentro una transazione di lettura: altrimenti .backup riparte da capo a ogni scrittura altrui e su T3 non finisce mai
+    # la copia vale solo se ha lo stesso numero di tabelle e indici letto nella transazione
+    if count="$(sqlite3 -readonly -cmd ".timeout 60000" -cmd "BEGIN; SELECT count(*) FROM sqlite_master;" "$1" ".backup \"$2\"" 2>"$STAGE/sqlite.err")"; then
+      if [ -s "$2" ] && [ "$count" = "$(sqlite3 "$2" "SELECT count(*) FROM sqlite_master;" 2>>"$STAGE/sqlite.err")" ]; then return 0; fi
+      echo "copia vuota o incompleta" >>"$STAGE/sqlite.err"
+    fi
+    # app chiusa: l'sqlite3 di Apple non apre in sola lettura un database WAL senza -shm. Si copiano il file e il suo
+    # eventuale -wal, e la copia vale solo se nel frattempo nessuno li ha modificati
+    if [ ! -e "$1-shm" ] && [ ! -e "$1-journal" ]; then
+      before="$(sig "$1")"
+      rm -f -- "$2" "$2-wal" "$2-shm" "$2-journal"
+      if cp "$1" "$2" 2>>"$STAGE/sqlite.err" && { [ ! -e "$1-wal" ] || cp "$1-wal" "$2-wal" 2>>"$STAGE/sqlite.err"; } \
+        && [ "$before" = "$(sig "$1")" ] && [ ! -e "$1-shm" ] && [ ! -e "$1-journal" ]; then return 0; fi
+    fi
+    sleep 1
+  done
+  return 1
+}
 NDB=0
 while IFS= read -r rel; do
   [ -n "$rel" ] || continue
@@ -193,14 +216,13 @@ while IFS= read -r rel; do
   if [ "$(head -c 15 "$src" 2>/dev/null)" != "SQLite format 3" ]; then log "  non SQLite, salto: $rel"; continue; fi
   dst="$STAGE/db-snapshots/$rel"
   mkdir -p "$(dirname "$dst")"
-  # dentro una transazione di lettura: altrimenti .backup riparte da capo a ogni scrittura altrui e su T3 non finisce mai
-  sqlite3 -readonly -cmd ".timeout 60000" -cmd "BEGIN; SELECT count(*) FROM sqlite_master;" "$src" ".backup \"$dst\"" >/dev/null
+  copy_db "$src" "$dst" || { log "ERRORE: non riesco a copiare il database $rel: $(tr '\n' ' ' <"$STAGE/sqlite.err")"; exit 1; }
   tables="$(sqlite3 "$dst" "SELECT name FROM sqlite_master WHERE type='table'")"
   sql=""
   case "$rel" in
-    *statev2.sqlite) for t in $T3_SCRUB; do printf '%s\n' "$tables" | grep -qx "$t" && sql="$sql DELETE FROM \"$t\";"; done ;;
-    .codex/state_*.sqlite) for t in $CODEX_SCRUB; do printf '%s\n' "$tables" | grep -qx "$t" && sql="$sql DELETE FROM \"$t\";"; done ;;
-    *.vscdb) for t in ItemTable cursorDiskKV; do printf '%s\n' "$tables" | grep -qx "$t" && sql="$sql DELETE FROM \"$t\" WHERE $VSCDB_WHERE;"; done ;;
+    *statev2.sqlite) for t in $T3_SCRUB; do grep -qx "$t" <<<"$tables" && sql="$sql DELETE FROM \"$t\";"; done ;;
+    .codex/state_*.sqlite) for t in $CODEX_SCRUB; do grep -qx "$t" <<<"$tables" && sql="$sql DELETE FROM \"$t\";"; done ;;
+    *.vscdb) for t in ItemTable cursorDiskKV; do grep -qx "$t" <<<"$tables" && sql="$sql DELETE FROM \"$t\" WHERE $VSCDB_WHERE;"; done ;;
   esac
   if [ -n "$sql" ]; then sqlite3 "$dst" "PRAGMA secure_delete=ON; BEGIN;$sql COMMIT;" >/dev/null; fi
   ok="$(sqlite3 "$dst" "PRAGMA quick_check;")"
