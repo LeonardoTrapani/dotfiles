@@ -22,7 +22,7 @@
 # Uso:  ai-sessions-backup.sh [--dry-run]
 #   --dry-run   crea l'archivio in locale e salta l'upload
 # Variabili:  AI_BACKUP_REMOTE (default gdrive), AI_BACKUP_DIR (default ~/backups/ai-sessions),
-#             AI_BACKUP_KEEP (default 3), AI_BACKUP_DRIVE_FOLDER (default "Sessioni AI"),
+#             AI_BACKUP_KEEP (default 1), AI_BACKUP_DRIVE_FOLDER (default "Sessioni AI"),
 #             AI_BACKUP_LOG (default ~/Library/Logs/ai-sessions-backup.log), AI_BACKUP_HOST (default macbook)
 # Requisiti:  /bin/bash 3.2 o più recente, sqlite3 e tar di macOS; zstd (brew) facoltativo, altrimenti gzip;
 #             rclone (brew) per l'upload.
@@ -46,7 +46,7 @@ H="${HOME:?HOME non impostata}"
 REMOTE="${AI_BACKUP_REMOTE:-gdrive}"
 DRIVE_FOLDER="${AI_BACKUP_DRIVE_FOLDER:-Sessioni AI}"
 OUT="${AI_BACKUP_DIR:-$H/backups/ai-sessions}"
-KEEP="${AI_BACKUP_KEEP:-3}"
+KEEP="${AI_BACKUP_KEEP:-1}"   # sul Mac lo spazio è poco: gli archivi vecchi restano su Drive
 HOST_TAG="${AI_BACKUP_HOST:-macbook}"
 DATE="$(date +%Y-%m-%d)"
 if [ -d "$H/Library/Logs" ]; then LOG="${AI_BACKUP_LOG:-$H/Library/Logs/ai-sessions-backup.log}"; else LOG="${AI_BACKUP_LOG:-$OUT/backup.log}"; fi
@@ -162,6 +162,17 @@ done
 sort -u "$DBLIST" -o "$DBLIST"
 log "file di sessione da archiviare: $(wc -l <"$LIST" | tr -d ' '); database da copiare: $(wc -l <"$DBLIST" | tr -d ' ')"
 
+# ---- spazio libero: servono le copie dei database più un archivio che, al peggio, non si comprime -----
+sum_kb() { tr '\n' '\0' <"$1" | (cd "$2" || exit; xargs -0 du -skL 2>/dev/null || true) | awk '{s+=$1} END {printf "%d", s}'; }
+FILES_KB=0; DBS_KB=0
+[ -s "$LIST" ] && FILES_KB="$(sum_kb "$LIST" "$STAGE")"
+[ -s "$DBLIST" ] && DBS_KB="$(sum_kb "$DBLIST" "$H")"
+NEED_KB=$((FILES_KB + 2 * DBS_KB + 2097152))   # più 2 GB di margine
+FREE_KB="$(df -Pk "$OUT" | awk 'NR==2 {print $4}')"
+if [ "$FREE_KB" -lt "$NEED_KB" ]; then
+  log "ERRORE: spazio insufficiente: servono $((NEED_KB / 1048576)) GB, liberi $((FREE_KB / 1048576)) GB"; exit 1
+fi
+
 # ---- copie coerenti dei database ----------------------------------------------------------------
 # tabelle con credenziali o sessioni di login, svuotate solo nella copia
 T3_SCRUB="auth_sessions auth_pairing_links auth_connect_devices peer_environment_links issue_tracker_accounts scheduled_task_webhook_pending scheduled_task_webhook_replay_keys scheduled_task_webhook_deliveries scheduled_task_webhook_relay_deliveries"
@@ -174,7 +185,8 @@ while IFS= read -r rel; do
   if [ "$(head -c 15 "$src" 2>/dev/null)" != "SQLite format 3" ]; then log "  non SQLite, salto: $rel"; continue; fi
   dst="$STAGE/db-snapshots/$rel"
   mkdir -p "$(dirname "$dst")"
-  sqlite3 -readonly -cmd ".timeout 60000" "$src" ".backup \"$dst\"" >/dev/null
+  # dentro una transazione di lettura: altrimenti .backup riparte da capo a ogni scrittura altrui e su T3 non finisce mai
+  sqlite3 -readonly -cmd ".timeout 60000" -cmd "BEGIN; SELECT count(*) FROM sqlite_master;" "$src" ".backup \"$dst\"" >/dev/null
   tables="$(sqlite3 "$dst" "SELECT name FROM sqlite_master WHERE type='table'")"
   sql=""
   case "$rel" in

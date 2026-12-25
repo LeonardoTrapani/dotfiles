@@ -85,7 +85,7 @@ Twice a month every machine archives its local agent sessions and uploads them t
 
 | File | Role |
 |------|------|
-| `ai-sessions-backup.sh` | archives Claude Code, Codex, T3 Code, Antigravity, Gemini CLI, Cursor, OpenCode and Pi sessions into `~/backups/ai-sessions/ai-sessions-macbook-<date>.tar.zst` with a `MANIFEST.tsv`, uploads it and checks its size on Drive; keeps the last 3 locally |
+| `ai-sessions-backup.sh` | archives Claude Code, Codex, T3 Code, Antigravity, Gemini CLI, Cursor, OpenCode and Pi sessions into `~/backups/ai-sessions/ai-sessions-macbook-<date>.tar.zst` with a `MANIFEST.tsv`, uploads it and checks its size on Drive; keeps only the latest locally, and stops before copying anything if the disk is too full |
 | `com.leonardo.ai-sessions-backup.plist` | LaunchAgent template: day 1 and 16 at 03:30, run on wake if the Mac was asleep |
 | `install.sh` | installs `zstd` and `rclone` with Homebrew, links the script into `~/.local/bin`, loads the LaunchAgent |
 
