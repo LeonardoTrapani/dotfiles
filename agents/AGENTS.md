@@ -5,7 +5,7 @@
 - When I ask a question, test the answer when you can, then give it in under 150 words. Give anything else I must know one short line each. I ask when I want more.
 - After a fix, say what caused the problem.
 - Never hand me work an agent can do, long searches, scripts and drafts included. A plan leaves me only what needs me in person, such as a login, a signature or a decision.
-- Number answerable items across replies. Put variants under their number as `- a.` bullets. Recommend an answer to every question and say what people would notice with each choice. Ask each question that is still open again in full, never by number alone.
+- Number answerable items across replies. Put variants under their number as `- a.` bullets. Recommend an answer to every question and say what people would notice with each choice. Ask each question that is still open again in full, never by number alone, and as plainly as a new one: say what it is about, and drop the names I may not know.
 
 ## Pages and slides
 
