@@ -60,7 +60,10 @@ def digest(out):
     text, finals, tools, cost, limit = [], {}, [], 0, None
     for n, e in events(out):
         if e.get("type") == "result":
-            if not e.get("is_error"):
+            if e.get("is_error"):
+                with open(out / "errors", "a") as f:
+                    f.write(f"turn {n}: {e.get('result') or e.get('subtype')}\n")
+            else:
                 finals[n] = e.get("result") or ""
             cost += e.get("total_cost_usd") or 0
         elif e.get("type") == "rate_limit_event":
