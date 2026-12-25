@@ -1,6 +1,6 @@
 # Third-party licenses
 
-## Theo Browne's tstack: babysit, catch-up, council, pr
+## Theo Browne's tstack: babysit, catch-up, council, leaving-pr-comments, pr
 
 MIT License
 
