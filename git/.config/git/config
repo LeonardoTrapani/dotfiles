@@ -30,7 +30,7 @@
   editor = nvim
 	pager = hunk pager
 	# One SSH connection per host, kept open 10 minutes: the handshake is most of a fetch or push.
-	# A connection lost with the network or the VPN is dropped after 10 s of silence.
+	# A connection lost with the network or the VPN is dropped after about 15 s of silence.
 	sshCommand = ssh -o ControlMaster=auto -o ControlPath=~/.ssh/git-%C -o ControlPersist=10m -o ServerAliveInterval=5 -o ServerAliveCountMax=2
 
 [pull]
