@@ -153,7 +153,9 @@ status() {
   echo "heavy: $n slot(s), up to $(( n * 2 )) while the machine has idle CPU and memory"
   echo "projects: $(paste -sd' ' "$conf/projects" 2>/dev/null | grep . || echo 'none (opt in with heavy --add)')"
   for f in "$dir"/slot*.info; do
-    [ -e "$f" ] && IFS=$'\t' read -r _ _ unit _ <"$f" && first[$unit]=$(cpu_usec "$unit")
+    unit=""
+    [ -e "$f" ] && IFS=$'\t' read -r _ _ unit _ <"$f"
+    [ -n "$unit" ] && first[$unit]=$(cpu_usec "$unit")
   done
   sleep 1
   now=$(date +%s)
@@ -167,7 +169,7 @@ status() {
     [ -r "$f.info" ] && IFS=$'\t' read -r started max unit pid where what <"$f.info"
     if ! [[ "$started" =~ $number && "$max" =~ $number ]]; then echo "  slot $i: $(cat "$f.info" 2>/dev/null || echo starting)"; continue; fi
     [ "$started" -gt "$now" ] && started=$now
-    before=${first[$unit]:-}
+    before=${first[${unit:-none}]:-}
     after=$(cpu_usec "$unit")
     echo "  slot $i: $(minutes $(( now - started ))) of $(minutes "$max")$([ -n "$before" ] && [ -n "$after" ] &&
       awk -v a="$before" -v b="$after" -v s=$(( now - started + 1 )) 'BEGIN { printf ", %.1f cores now, %.1f on average", (b - a) / 1e6, b / 1e6 / s }'), pid $pid, $where: $what"
