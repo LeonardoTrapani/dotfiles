@@ -38,4 +38,12 @@ Never run `find` or `grep -r` on `/` or a home folder: name the folder, or give 
 
 ## Resources
 
-`dev-vps` is shared with other threads. Tests, checks, builds and commit hooks run through `vp`, `tsrs` or `pnpm` queue for a machine-wide slot on their own, so don't check resources or pace them yourself; a `heavy:` line means the command is waiting its turn, not hung. Run any other heavy command, such as `node --test`, as `heavy <command>`. Stop only processes this thread started.
+`dev-vps` is shared with other threads, so in projects that opted in (`heavy --status` lists them) big tests, checks and builds wait in line while the machine is busy. Everywhere else, just run commands.
+
+- Run `vp`, `tsrs` and `pnpm` by name: they queue on their own. Through `npx`, `bunx`, `node_modules/.bin` or a `PATH` that puts it first, they skip the line and slow everyone down. For another Bun version, add only its `bin` folder to `PATH`. Run any other heavy command as `heavy <command>`.
+- Start a big command once, in the background with the longest timeout your tool allows, then do other work until you are told it ended. Waiting is not a hang: don't poll it, restart it or check resources.
+- Put a time limit inside, or the wait counts too: `heavy timeout 300 vp test run <file>`, never `timeout 300 vp ...`.
+- A job stops after 90 minutes with exit code 124. For a batch, put `heavy` on each step rather than around the whole script; for one long job, `heavy --max 2h <command>`.
+- When the user asks to add a project to the heavy queue, run `heavy --add <dir>`; `heavy --remove <dir>` takes it out.
+
+Stop only processes this thread started.
