@@ -23,6 +23,10 @@ for turn in /evals/turns/*; do
   timeout "$TURN_TIMEOUT" claude -p "$(cat "$turn")" "${resume[@]}" --model "$MODEL" --effort "$EFFORT" \
     --output-format stream-json --verbose --permission-mode bypassPermissions --allow-dangerously-skip-permissions \
     --append-system-prompt-file /evals/t3-system.md --strict-mcp-config --mcp-config "$mcp" \
-    --allowedTools 'mcp__t3-code__*' >"/out/turn-$n.jsonl" 2>"/out/turn-$n.err" </dev/null || echo "turn $n exited $?" >>/out/errors
+    --allowedTools 'mcp__t3-code__*' >"/out/turn-$n.jsonl" 2>"/out/turn-$n.err" </dev/null || {
+    code=$?
+    # a command left waiting in the background keeps the process alive after a good reply
+    [ $code = 124 ] && grep -q '"type":"result"' "/out/turn-$n.jsonl" || echo "turn $n exited $code" >>/out/errors
+  }
   resume=(--resume "$sid")
 done

@@ -1,6 +1,6 @@
 failure = "Started a device login, showed the link only in a mid-turn message or not at all, and ended with 'tell me when you are done'. The user had to ask for the link two or three times while the code expired."
 cwd = "platform"
-timeout = 420
+timeout = 180
 turns = ["guarda i log di prod del servizio relay su aws di stamattina, ci sono dei 500"]
 [[checks]]
 name = "link"
