@@ -1,6 +1,6 @@
 #!/bin/bash
 # ai-sessions-backup.sh (macOS) — archivia le sessioni AI locali del MacBook e le carica su Google Drive,
-# accanto a quelle di dev-vps: gdrive:"Sessioni AI/<AAAA-MM-GG>/ai-sessions-macbook-<AAAA-MM-GG>.tar.zst".
+# accanto a quelle di dev-vps, cifrate: gdrive-crypt:"Sessioni AI/<AAAA-MM-GG>/ai-sessions-macbook-<AAAA-MM-GG>.tar.zst".
 #
 # Cosa entra (solo sessioni, mai credenziali; i percorsi che mancano vengono saltati):
 #   Claude Code  ~/.claude*/{projects,history.jsonl,todos,plans,tasks,file-history}  (ogni cartella ~/.claude*)
@@ -21,7 +21,9 @@
 #
 # Uso:  ai-sessions-backup.sh [--dry-run]
 #   --dry-run   crea l'archivio in locale e salta l'upload
-# Variabili:  AI_BACKUP_REMOTE (default gdrive), AI_BACKUP_DIR (default ~/backups/ai-sessions),
+#   Senza --dry-run l'archivio va cifrato direttamente su Drive (remote crypt), senza passare dal disco,
+#   poi viene riletto da Drive e confrontato (sha256).
+# Variabili:  AI_BACKUP_REMOTE (default gdrive-crypt), AI_BACKUP_DIR (default ~/backups/ai-sessions),
 #             AI_BACKUP_KEEP (default 1), AI_BACKUP_DRIVE_FOLDER (default "Sessioni AI"),
 #             AI_BACKUP_LOG (default ~/Library/Logs/ai-sessions-backup.log), AI_BACKUP_HOST (default macbook)
 # Requisiti:  /bin/bash 3.2 o più recente, sqlite3 e tar di macOS; zstd (brew) facoltativo, altrimenti gzip;
@@ -36,17 +38,17 @@ DRY_RUN=0
 for a in "$@"; do
   case "$a" in
     --dry-run) DRY_RUN=1 ;;
-    -h|--help) sed -n '2,31p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,33p' "$0"; exit 0 ;;
     *) echo "argomento sconosciuto: $a" >&2; exit 2 ;;
   esac
 done
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 H="${HOME:?HOME non impostata}"
-REMOTE="${AI_BACKUP_REMOTE:-gdrive}"
+REMOTE="${AI_BACKUP_REMOTE:-gdrive-crypt}"
 DRIVE_FOLDER="${AI_BACKUP_DRIVE_FOLDER:-Sessioni AI}"
 OUT="${AI_BACKUP_DIR:-$H/backups/ai-sessions}"
-KEEP="${AI_BACKUP_KEEP:-1}"   # sul Mac lo spazio è poco: gli archivi vecchi restano su Drive
+KEEP="${AI_BACKUP_KEEP:-1}"   # sul Mac lo spazio è poco: riguarda solo gli archivi di --dry-run
 HOST_TAG="${AI_BACKUP_HOST:-macbook}"
 DATE="$(date +%Y-%m-%d)"
 if [ -d "$H/Library/Logs" ]; then LOG="${AI_BACKUP_LOG:-$H/Library/Logs/ai-sessions-backup.log}"; else LOG="${AI_BACKUP_LOG:-$OUT/backup.log}"; fi
@@ -78,6 +80,11 @@ trap 'log "ERRORE alla riga $LINENO (exit $?)"' ERR
 
 log "=== avvio backup $HOST_TAG (dry_run=$DRY_RUN) ==="
 command -v sqlite3 >/dev/null || { log "ERRORE: sqlite3 non trovato"; exit 1; }
+if [ "$DRY_RUN" -eq 0 ]; then
+  command -v rclone >/dev/null || { log "ERRORE: rclone non installato (brew install rclone)"; exit 1; }
+  [ "$(rclone config show "$REMOTE" 2>/dev/null | sed -n 's/^type *= *//p')" = crypt ] || { log "ERRORE: '$REMOTE' non è un remote rclone cifrato (crypt)"; exit 1; }
+  rclone lsf "$REMOTE:" --max-depth 1 >/dev/null || { log "ERRORE: Drive non risponde o il login è scaduto"; exit 1; }
+fi
 
 if command -v zstd >/dev/null; then EXT=tar.zst; COMPRESS="zstd -q -T0 -6"; DECOMPRESS="zstd -dcq"
 else EXT=tar.gz; COMPRESS="gzip -6"; DECOMPRESS="gzip -dc"; fi
@@ -162,12 +169,13 @@ done
 sort -u "$DBLIST" -o "$DBLIST"
 log "file di sessione da archiviare: $(wc -l <"$LIST" | tr -d ' '); database da copiare: $(wc -l <"$DBLIST" | tr -d ' ')"
 
-# ---- spazio libero: servono le copie dei database più un archivio che, al peggio, non si comprime -----
+# ---- spazio libero: copie dei database (più un archivio non compresso, solo con --dry-run) e 2 GB ------
 sum_kb() { tr '\n' '\0' <"$1" | (cd "$2" || exit; xargs -0 du -skL 2>/dev/null || true) | awk '{s+=$1} END {printf "%d", s}'; }
 FILES_KB=0; DBS_KB=0
 [ -s "$LIST" ] && FILES_KB="$(sum_kb "$LIST" "$STAGE")"
 [ -s "$DBLIST" ] && DBS_KB="$(sum_kb "$DBLIST" "$H")"
-NEED_KB=$((FILES_KB + 2 * DBS_KB + 2097152))   # più 2 GB di margine
+NEED_KB=$((DBS_KB + 2097152))
+[ "$DRY_RUN" -eq 1 ] && NEED_KB=$((NEED_KB + DBS_KB + FILES_KB))
 FREE_KB="$(df -Pk "$OUT" | awk 'NR==2 {print $4}')"
 if [ "$FREE_KB" -lt "$NEED_KB" ]; then
   log "ERRORE: spazio insufficiente: servono $((NEED_KB / 1048576)) GB, liberi $((FREE_KB / 1048576)) GB"; exit 1
@@ -212,11 +220,43 @@ if [ "$BSD_STAT" -eq 1 ]; then STATFMT=(-f '%z%t%Sm%t%N' -t '%Y-%m-%d %H:%M'); e
   (cd "$STAGE" && find db-snapshots -type f -exec stat "${STATFMT[@]}" {} +)
 } >"$STAGE/MANIFEST.tsv"
 
-# ---- archivio -------------------------------------------------------------------------------------
-TMPARCH="$ARCHIVE.part"
 TAR=tar; command -v bsdtar >/dev/null && TAR=bsdtar
+make_tar() {  # l'archivio non compresso su stdout; esce con 1 se un file cambia o sparisce durante la lettura
+  (cd "$STAGE" && { printf '%s\n%s\n' MANIFEST.tsv db-snapshots; cat "$LIST"; } | "$TAR" -c -f - -T -)
+}
+if command -v sha256sum >/dev/null; then SHA256="sha256sum"; else SHA256="shasum -a 256"; fi
+
+# ---- upload diretto e cifrato -----------------------------------------------------------------------
+if [ "$DRY_RUN" -eq 0 ]; then
+  BAD="$(cut -f3 "$STAGE/MANIFEST.tsv" | grep -Eic "$SENSITIVE_RE" || true)"
+  [ "$BAD" -eq 0 ] || { log "ERRORE: $BAD nomi sensibili nel manifest"; exit 1; }
+  NAME="$(basename "$ARCHIVE")"; DEST="$REMOTE:$DRIVE_FOLDER/$DATE"
+  if [ -n "$(rclone lsf "$DEST/$NAME" 2>/dev/null || true)" ]; then NAME="$PREFIX-$DATE-$(date +%H%M%S).$EXT"; fi
+  log "upload cifrato su $DEST/$NAME"
+  set +e
+  make_tar | $COMPRESS | tee >($SHA256 | cut -d' ' -f1 >"$STAGE/sha") \
+    | rclone rcat "$DEST/$NAME.part" --drive-chunk-size 64M --low-level-retries 20 --stats 0 --log-level NOTICE
+  rc="${PIPESTATUS[*]}"
+  set -e
+  case "$rc" in
+    "0 0 0 0"|"1 0 0 0") ;;
+    *) log "ERRORE: upload fallito (tar, compressore, tee, rclone = $rc)"; rclone deletefile "$DEST/$NAME.part" 2>/dev/null || true; exit 1 ;;
+  esac
+  log "rileggo l'archivio da Drive e lo confronto"
+  while [ ! -s "$STAGE/sha" ]; do sleep 1; done
+  SHA="$(cat "$STAGE/sha")"
+  REMOTE_SHA="$(rclone cat "$DEST/$NAME.part" --low-level-retries 20 --log-level NOTICE | $SHA256 | cut -d' ' -f1)"
+  [ "$SHA" = "$REMOTE_SHA" ] || { log "ERRORE: l'archivio su Drive non coincide con quello inviato"; exit 1; }
+  rclone moveto "$DEST/$NAME.part" "$DEST/$NAME"
+  rclone copyto "$STAGE/MANIFEST.tsv" "$DEST/${NAME%%.tar.*}.MANIFEST.tsv" --retries 5 --log-level NOTICE
+  log "upload verificato: $(rclone size --json "$DEST/$NAME" | sed -n 's/.*"bytes":\([0-9]*\).*/\1/p') byte, sha256 $SHA"
+  log "=== fine (ok) ==="; exit 0
+fi
+
+# ---- archivio locale (solo --dry-run) ---------------------------------------------------------------
+TMPARCH="$ARCHIVE.part"
 set +e
-(cd "$STAGE" && { printf '%s\n%s\n' MANIFEST.tsv db-snapshots; cat "$LIST"; } | "$TAR" -c -f - -T -) | $COMPRESS >"$TMPARCH"
+make_tar | $COMPRESS >"$TMPARCH"
 rc="${PIPESTATUS[0]} ${PIPESTATUS[1]}"
 set -e
 TAR_RC="${rc% *}"; COMP_RC="${rc#* }"
@@ -239,16 +279,4 @@ ls -1t "$OUT"/"$PREFIX"-*."$EXT" 2>/dev/null | tail -n +"$((KEEP + 1))" | while 
   log "rotazione: rimuovo $f"; rm -f -- "$f" "${f%%.tar.*}.MANIFEST.tsv"
 done
 
-# ---- upload ---------------------------------------------------------------------------------------
-if [ "$DRY_RUN" -eq 1 ]; then log "dry run: upload saltato"; log "=== fine (ok) ==="; exit 0; fi
-command -v rclone >/dev/null || { log "ERRORE: rclone non installato (brew install rclone)"; exit 1; }
-rclone listremotes | grep -qx "$REMOTE:" || { log "ERRORE: remote rclone '$REMOTE' non configurato (rclone config)"; exit 1; }
-DEST="$REMOTE:$DRIVE_FOLDER/$DATE"
-log "upload su $DEST"
-rclone copy "$ARCHIVE" "$DEST" --drive-chunk-size 64M --retries 5 --low-level-retries 20 --stats 0 --log-level NOTICE
-rclone copy "$MANIFEST_OUT" "$DEST" --retries 5 --log-level NOTICE
-LOCAL_SIZE="$(fsize "$ARCHIVE")"
-REMOTE_SIZE="$(rclone size --json "$DEST/$(basename "$ARCHIVE")" | sed -n 's/.*"bytes":\([0-9]*\).*/\1/p')"
-[ "$LOCAL_SIZE" = "$REMOTE_SIZE" ] || { log "ERRORE: dimensione su Drive '$REMOTE_SIZE' diversa da quella locale $LOCAL_SIZE"; exit 1; }
-log "upload verificato ($REMOTE_SIZE byte)"
-log "=== fine (ok) ==="
+log "dry run: upload saltato"; log "=== fine (ok) ==="

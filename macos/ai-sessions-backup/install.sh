@@ -57,10 +57,10 @@ launchctl bootstrap "$DOMAIN" "$PLIST"
 launchctl enable "$DOMAIN/$LABEL"
 say "LaunchAgent caricato: $PLIST (giorno 1 e 16 alle 03:30; se il Mac dorme parte al risveglio)"
 
-if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -qx 'gdrive:'; then
-  say "remote rclone gdrive: presente"
+if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -qx 'gdrive-crypt:'; then
+  say "remote rclone gdrive-crypt: presente"
 else
-  say "remote rclone gdrive: assente — collega Drive con 'rclone config' (vedi README, sezione AI sessions backup)"
+  say "remote rclone gdrive-crypt: assente — copia rclone.conf da dev-vps (vedi README, sezione AI sessions backup)"
 fi
 
 if [ "$TEST" -eq 1 ]; then
