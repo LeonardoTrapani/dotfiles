@@ -4,7 +4,7 @@
 # waits only while the machine is busy.
 #
 #   heavy <command> [args...]            queue this command
-#   heavy --max 90m <command> [args...]  allow more than the 45m limit ($HEAVY_MAX)
+#   heavy --max 2h <command> [args...]   allow more than the 90m limit ($HEAVY_MAX)
 #   heavy --if-heavy <command> [args...] queue only a command known to be heavy
 #                                        (the vp, tsrs and pnpm wrappers use this)
 #   heavy --add [dir]                    opt a project in, with all its worktrees
@@ -33,66 +33,76 @@ slot_count() {
     n=$(( $(nproc 2>/dev/null || echo 6) / 6 ))
     [ "$n" -lt 1 ] && n=1
   fi
-  echo "$n"
+  echo $(( 10#$n ))
 }
 
 # Task names that build, check or test, alone or after `pkg#` or `group:`. Not a
 # watcher such as `test:watch`: it never ends, so it must not hold a slot.
 heavy_task() {
   [[ "$1" =~ (^|[#:-])watch($|[:-]) ]] && return 1
-  [[ "$1" =~ (^|[#:])(build|check|lint|test|fix|typecheck)($|[:-]) ]]
+  [[ "$1" =~ (^|[#:])(build|check|lint|test|fix|type-?check)($|[:-]) ]]
 }
 
-# Do the arguments name just one to three test files?
-few_tests() {
-  local arg n=0
-  for arg in "$@"; do [[ "$arg" =~ \.(test|spec)\.[cm]?[jt]sx?$ ]] && n=$((n + 1)); done
+# Do the arguments name just one to three files whose names end in $1.js, .ts, ...?
+few_files() {
+  local kind=$1 arg n=0; shift
+  for arg in "$@"; do [[ "$arg" =~ $kind\.[cm]?[jt]sx?(:[0-9]+)?$ ]] && n=$((n + 1)); done
   [ "$n" -ge 1 ] && [ "$n" -le 3 ]
 }
+few_tests() { few_files '\.(test|spec)' "$@"; }
 
-# Is "<command> <args>" heavy? Reads the subcommand past leading options.
+# Set $rest to the arguments from the first one that is neither an option nor an
+# option's value: a task or a command, then its own arguments.
+skip_options() {
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --) shift; break ;;
+      -C | --cwd | --dir | --filter | -F | --concurrency-limit) shift; [ $# -gt 0 ] && shift ;;
+      -*) shift ;;
+      *) break ;;
+    esac
+  done
+  rest=("$@")
+}
+
+# Is "<command> <args>" heavy? The answer is no when in doubt.
 is_heavy() {
-  local name; name=$(basename "$1"); shift
-  local arg sub="" skip=0 args=()
-  for arg in "$@"; do case "$arg" in --watch | --watch=true | --ui) return 1 ;; esac; done
+  local name arg sub rest=()
+  name=$(basename -- "$1"); shift
+  for arg in "$@"; do
+    case "$arg" in
+      --) break ;;
+      --watch | --watch=true | --ui | --help | --version) return 1 ;;
+    esac
+  done
   case "$name" in
     tsrs | tsc | tsgo) for arg in "$@"; do [ "$arg" = -w ] && return 1; done; return 0 ;;
-    vitest) ! few_tests "$@"; return ;;
     node) for arg in "$@"; do [ "$arg" = --test ] && return 0; done; return 1 ;;
-    vpr) for arg in "$@"; do heavy_task "$arg" && return 0; done; return 1 ;;
+    vitest) set -- test "$@"; name=vp ;;
+    vpr) set -- run "$@"; name=vp ;;
     vp | pnpm) ;;
     *) return 1 ;;
   esac
-  for arg in "$@"; do
-    if [ "$skip" = 1 ]; then skip=0; continue; fi
-    if [ -z "$sub" ]; then
-      case "$arg" in
-        -C | --cwd | --dir | --filter | -F) skip=1 ;;
-        -*) ;;
-        *) sub=$arg ;;
-      esac
-    else
-      args+=("$arg")
-    fi
-  done
+  skip_options "$@"
+  [ "${#rest[@]}" -gt 0 ] || return 1
+  sub=${rest[0]}
+  set -- "${rest[@]:1}"
   case "$name:$sub" in
     vp:test)
-      few_tests "${args[@]+"${args[@]}"}" && return 1
-      for arg in "${args[@]+"${args[@]}"}"; do
-        case "$arg" in -w) return 1 ;; run | --run) return 0 ;; esac
+      few_tests "$@" && return 1
+      for arg in "$@"; do
+        case "$arg" in -w | watch) return 1 ;; run | --run) return 0 ;; esac
       done
       [ -t 1 ] && return 1 # bare `vp test` in a terminal watches
       return 0 ;;
-    vp:check | vp:lint | vp:staged | vp:build) return 0 ;;
-    vp:run)
-      for arg in "${args[@]+"${args[@]}"}"; do heavy_task "$arg" && return 0; done
-      return 1 ;;
-    pnpm:exec | pnpm:dlx) [ "${#args[@]}" -gt 0 ] && is_heavy "${args[@]}" ;;
-    pnpm:run)
-      for arg in "${args[@]+"${args[@]}"}"; do
-        case "$arg" in -*) ;; *) heavy_task "$arg"; return ;; esac
-      done
-      return 1 ;;
+    vp:check | vp:lint) ! few_files '' "$@" ;;
+    vp:staged | vp:build) return 0 ;;
+    vp:run | pnpm:run)
+      skip_options "$@"
+      [ "${#rest[@]}" -gt 0 ] && heavy_task "${rest[0]}" ;;
+    pnpm:exec | pnpm:dlx)
+      skip_options "$@"
+      [ "${#rest[@]}" -gt 0 ] && is_heavy "${rest[@]}" ;;
     pnpm:*) heavy_task "$sub" ;;
     *) return 1 ;;
   esac
@@ -135,7 +145,7 @@ cpu_usec() {
 has_queue() { [ "$1" != 0 ] && command -v flock >/dev/null && [ -r /proc/stat ]; }
 
 status() {
-  local n i f now started max unit pid where what before after k=0
+  local n i f now started max unit pid where what before after k=0 number='^[0-9]+$'
   n=$(slot_count)
   has_queue "$n" || { echo "heavy: no queue here; every command runs at once"; return; }
   local -A first=()
@@ -143,29 +153,35 @@ status() {
   echo "heavy: $n slot(s), up to $(( n * 2 )) while the machine has idle CPU and memory"
   echo "projects: $(paste -sd' ' "$conf/projects" 2>/dev/null | grep . || echo 'none (opt in with heavy --add)')"
   for f in "$dir"/slot*.info; do
-    [ -e "$f" ] && IFS=$'\t' read -r _ _ unit _ <"$f" && first[$f]=$(cpu_usec "$unit")
+    [ -e "$f" ] && IFS=$'\t' read -r _ _ unit _ <"$f" && first[$unit]=$(cpu_usec "$unit")
   done
   sleep 1
+  now=$(date +%s)
   for ((i = 0; i < n * 2; i++)); do
     f=$dir/slot$i
     if [ ! -e "$f" ] || flock -n "$f" true 2>/dev/null; then
       [ "$i" -lt "$n" ] && echo "  slot $i: free"
       continue
     fi
-    IFS=$'\t' read -r started max unit pid where what <"$f.info"
-    if ! [[ "$started" =~ ^[0-9]+$ ]]; then echo "  slot $i: $(cat "$f.info")"; continue; fi
-    before=${first[$f.info]:-}
+    started="" max=""
+    [ -r "$f.info" ] && IFS=$'\t' read -r started max unit pid where what <"$f.info"
+    if ! [[ "$started" =~ $number && "$max" =~ $number ]]; then echo "  slot $i: $(cat "$f.info" 2>/dev/null || echo starting)"; continue; fi
+    [ "$started" -gt "$now" ] && started=$now
+    before=${first[$unit]:-}
     after=$(cpu_usec "$unit")
     echo "  slot $i: $(minutes $(( now - started ))) of $(minutes "$max")$([ -n "$before" ] && [ -n "$after" ] &&
       awk -v a="$before" -v b="$after" -v s=$(( now - started + 1 )) 'BEGIN { printf ", %.1f cores now, %.1f on average", (b - a) / 1e6, b / 1e6 / s }'), pid $pid, $where: $what"
   done
   for f in "$dir"/queue/*; do
     { [ -e "$f" ] && ! flock -n "$f" true 2>/dev/null; } || continue
-    IFS=$'\t' read -r started pid where what <"$f"
+    started=""
+    IFS=$'\t' read -r started pid where what 2>/dev/null <"$f"
+    [[ "$started" =~ $number ]] || continue
     echo "  waiting $(( k += 1 )): $(minutes $(( now - started ))), pid $pid, $where: $what"
   done
-  [ -r "$dir/log.tsv" ] && awk -F'\t' -v day="$(date +%F)" 'index($1, day) == 1 { n++; w += $2; if ($2 > m) m = $2; if ($5 == 124) t++ }
+  [ -r "$dir/log.tsv" ] && awk -F'\t' -v day="$(date +%F)" 'index($1, day) == 1 { n++; w += $2; if ($2 + 0 > m) m = $2 + 0; if ($5 == 124) t++ }
     END { if (n) printf "today: %d finished, average wait %ds, longest %ds, %d over the time limit\n", n, w / n, m, t }' "$dir/log.tsv"
+  return 0
 }
 
 # Set $ahead to the number of jobs in line before this one, dropping tickets whose
@@ -210,7 +226,7 @@ take_slot() {
 }
 
 run_job() {
-  local unit="heavy-$$-$(date +%s).scope" started scoped="" rc stopped="" ran cpu job
+  local unit="heavy-$$-$(date +%s%N).scope" started scoped="" rc stopped="" signalled="" ran cpu job=""
   local -a launch
   export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$UID}
   if systemd-run --user --scope --quiet --collect --expand-environment=no true 2>/dev/null; then
@@ -226,27 +242,40 @@ run_job() {
   touch "$dir/started"
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$started" "$max" "$unit" "$$" "$(one_line "${PWD/#"$HOME"/\~}")" "$(one_line "$@")" >"$dir/slot$slot.info"
 
+  stop() {
+    stopped=1 signalled=1
+    # Until the scope exists, the job is just the process started below.
+    if [ -z "$scoped" ] || ! systemctl --user stop --no-block "$unit" 2>/dev/null; then
+      [ -z "$job" ] || kill "$job" 2>/dev/null
+    fi
+  }
+  interrupt() {
+    signalled=1
+    # A terminal already sent Ctrl-C to the job as well.
+    [ -t 0 ] || [ -t 1 ] || [ -t 2 ] || [ -z "$job" ] || kill -INT "$job" 2>/dev/null
+  }
+  trap stop TERM HUP
+  trap interrupt INT
   # In the background, so that a signal reaches this script while the job runs.
   # `env` restores the Ctrl-C handling bash turns off for background commands.
   HEAVY_SLOT=$slot env --default-signal=INT,QUIT "${launch[@]}" "$@" <&0 8>&- 9>&- &
   job=$!
-  stop() {
-    stopped=1
-    if [ -n "$scoped" ]; then systemctl --user stop --no-block "$unit" 2>/dev/null; else kill "$job" 2>/dev/null; fi
-  }
-  trap stop TERM HUP
-  trap : INT # the terminal already sent it to the job
+  [ -z "$stopped" ] || stop
   while :; do
+    signalled=""
     wait "$job"; rc=$?
-    kill -0 "$job" 2>/dev/null || break
+    [ -z "$signalled" ] && break
   done
+  # Stopped before its scope was up, systemd-run exits 1: do not let that pass
+  # for a failed test.
+  [ -n "$stopped" ] && [ "$rc" = 1 ] && rc=143
   # Processes the job left behind would keep using the slot's share.
-  [ -n "$scoped" ] && systemctl --user stop --no-block "$unit" 2>/dev/null
+  [ -n "$scoped" ] && systemctl --user stop "$unit" 2>/dev/null
 
   ran=$(( $(date +%s) - started ))
   if [ "$rc" != 0 ] && [ -z "$stopped" ] && [ "$ran" -ge "$max" ]; then
     rc=124
-    echo "heavy: stopped after the $(minutes "$max") limit; if it needs longer, use heavy --max 90m or HEAVY_MAX=90m" >&2
+    echo "heavy: stopped after the $(minutes "$max") limit; if it needs longer, use heavy --max 2h or HEAVY_MAX=2h" >&2
   fi
   times >"$dir/slot$slot.cpu"
   cpu=$(awk 'NR == 2 { split($0, p, /[ms ]+/); printf "%d", p[1] * 60 + p[2] + p[3] * 60 + p[4] }' "$dir/slot$slot.cpu")
@@ -255,7 +284,7 @@ run_job() {
   exit "$rc"
 }
 
-limit=${HEAVY_MAX:-45m}
+limit=${HEAVY_MAX:-90m}
 only_if_heavy=""
 while :; do
   case "${1:-}" in
@@ -292,12 +321,14 @@ if where=$(project); then opted_in "$where" || exec "$@"; elif [ -n "$only_if_he
 to_seconds max "$limit"
 type -P -- "$1" >/dev/null || { echo "heavy: $1: command not found" >&2; exit 127; }
 
-mkdir -p "$dir/queue"
 queued=$(date +%s)
 name=$(date +%s%N)-$$
 ticket=$dir/queue/$name
 # Lock the ticket before it gets its real name, or another waiter could drop it.
-exec 8>"$dir/queue/.$name"
+if ! { mkdir -p "$dir/queue" && [ -w "$dir" ] && exec 8>"$dir/queue/.$name"; } 2>/dev/null; then
+  echo "heavy: cannot write to $dir, so this runs without the queue" >&2
+  exec "$@"
+fi
 flock 8
 printf '%s\t%s\t%s\t%s\n' "$queued" "$$" "$(one_line "${PWD/#"$HOME"/\~}")" "$(one_line "$@")" >&8
 mv "$dir/queue/.$name" "$ticket"
@@ -316,11 +347,12 @@ while :; do
   now=$EPOCHSECONDS
   if [ "$now" -ge "$next_note" ]; then
     if [ "$next_note" = 0 ]; then
-      echo "heavy: the machine is busy; waiting in line, $ahead ahead (not hung). See heavy --status" >&2
+      echo "heavy: waiting in line, $ahead ahead. Nothing has run yet; this is not a hang. Leave it queued, don't poll." \
+        "A timeout set outside heavy counts this wait; use: heavy timeout 300 <command>" >&2
     else
       echo "heavy: still waiting, $(( now - queued ))s so far, $ahead ahead" >&2
     fi
-    next_note=$(( now + 120 ))
+    next_note=$(( now + 600 ))
   fi
   # The next in line looks often, so that a free slot does not sit idle.
   if [ "$ahead" = 0 ]; then sleep 0.5; else sleep $(( 1 + RANDOM % 2 )); fi
