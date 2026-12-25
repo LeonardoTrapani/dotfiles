@@ -34,4 +34,4 @@ Use the T3 browser, or the browser tool you drive best when it is unavailable.
 
 ## Resources
 
-`dev-vps` is shared with other threads. Tests, checks, builds and commit hooks run through `vp`, `tsrs` or `pnpm` queue for a machine-wide slot on their own, so don't check resources or pace them yourself; a `heavy:` line means the command is waiting its turn, not hung. Run any other heavy command, such as `node --test`, as `heavy <command>`. Stop only processes this thread started.
+`dev-vps` is shared with other threads. In projects that opted in (`heavy --status` lists them), big tests, checks, builds and commit hooks run through `vp`, `tsrs` or `pnpm` wait in line on their own while the machine is busy; run any other heavy command there as `heavy <command>`. Everywhere else, just run commands. Don't check resources or pace jobs yourself: a `heavy:` line means the command is waiting its turn, not hung. A job stops after 45 minutes; split a longer one, or set `HEAVY_MAX=90m`. When the user asks to add a project to the heavy queue, run `heavy --add <dir>`; `heavy --remove <dir>` takes it out. Stop only processes this thread started.
