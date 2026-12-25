@@ -114,10 +114,32 @@ if [ -n "${HEAVY_SLOT:-}" ] || [ "$n" = 0 ] || ! command -v flock >/dev/null; th
 mkdir -p "$dir"
 start=$(date +%s)
 next_note=0
+
+# Turns go in order of arrival: only the oldest waiters, one per slot, look for a
+# free one, so a stream of newcomers cannot overtake anybody.
+mkdir -p "$dir/queue"
+ticket="$dir/queue/$start-$$" # the glob in `ahead` sorts these by arrival
+trap 'rm -f "$ticket"' EXIT
+
+# How many live waiters came before this one? Each touches its ticket at every
+# turn: one left by a killed waiter goes when its pid is gone or after a minute.
+ahead() {
+  local t count=0
+  find "$dir/queue" -type f -mmin +1 -delete 2>/dev/null
+  for t in "$dir"/queue/*; do
+    [ "$t" = "$ticket" ] && break
+    if kill -0 "${t##*-}" 2>/dev/null; then count=$(( count + 1 )); else rm -f "$t"; fi
+  done
+  echo "$count"
+}
+
 while :; do
-  for ((i = 0; i < n; i++)); do
+  : >"$ticket"
+  before=$(ahead)
+  for ((i = 0; i < n && before < n; i++)); do
     exec 9>>"$dir/slot$i"
     if flock -n 9; then
+      rm -f "$ticket"
       waited=$(( $(date +%s) - start ))
       [ "$waited" -gt 0 ] && echo "heavy: slot $i free after ${waited}s, starting" >&2
       printf '%s, %s, pid %s: %s\n' "$(date +%H:%M)" "${PWD/#"$HOME"/\~}" "$$" "$*" | cut -c1-240 >"$dir/slot$i.info"
@@ -130,12 +152,13 @@ while :; do
   now=$(date +%s)
   if [ "$now" -ge "$next_note" ]; then
     if [ "$next_note" = 0 ]; then
-      echo "heavy: all $n slots busy; waiting (not hung). Holders:" >&2
+      echo "heavy: all $n slots busy, $before waiting ahead; waiting (not hung). Holders:" >&2
       holders >&2
     else
-      echo "heavy: still waiting, $(( now - start ))s so far" >&2
+      echo "heavy: still waiting, $(( now - start ))s so far, $before ahead" >&2
     fi
     next_note=$(( now + 120 ))
   fi
-  sleep $(( 1 + RANDOM % 2 ))
+  # Those next in line look often, so that a free slot does not sit idle.
+  if [ "$before" -lt "$n" ]; then sleep 0.3; else sleep $(( 1 + RANDOM % 2 )); fi
 done
