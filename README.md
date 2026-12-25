@@ -68,6 +68,17 @@ Neovim installs [vim-herdr-navigation](https://github.com/paulbkim-dev/vim-herdr
 
 The app keeps these themes in its own browser storage, not in a config file, so there is nothing to stow.
 
+## Agent history
+
+Every coding agent keeps its conversations for at least 6 months, on every machine. Only these settings are needed; the other agents keep them until you delete them.
+
+| Agent | Default | Setting | Where |
+|-------|---------|---------|-------|
+| Claude Code | deletes transcripts after 30 days | `"cleanupPeriodDays": 36500` | `agents/claude-settings.json`, linked into every `~/.claude*` |
+| T3 Code | keeps conversations, drops usage statistics after 92 days | `"usageHistoryRetentionDays": 190` | `~/.t3/userdata/settings.json`, set by hand on each machine |
+
+Keep `deleteOldToolCalls` off in T3 Code, and don't set `history.persistence = "none"` in Codex. Two short limits have no setting: OpenCode deletes the full copies of truncated tool outputs after 7 days, and Cursor deletes its agent transcript files after 30 days (its chats stay in its own database).
+
 ## Scripts
 
 - `post-install.sh` - full setup (packages, tmux plugins, stow bin/opencode/pi)
