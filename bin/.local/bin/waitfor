@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""waitfor: block until a job is over, then return at once. Use it instead of `sleep N; tail log`.
+
+  waitfor log FILE [--ok REGEX] [--fail REGEX]   a line matches, or nothing writes to FILE any more
+  waitfor pid PID...                             every process has exited
+  waitfor url URL                                it answers with any status below 500
+  waitfor pipeline ID                            a GitLab pipeline ends; prints its failed jobs
+  waitfor job ID                                 a GitLab job ends; prints the end of a failed log
+                                                 (both: run inside the repository)
+
+  --for SECONDS   give up after this long (default 570, under an agent's 600 s limit)
+  --lines N       log lines to print at the end (default 20)
+
+Exit: 0 done, 1 failed or the writer died before --ok appeared, 2 bad usage, 124 still running (run it again).
+Regexes are Python's, matched per line, against the whole file. For GitHub use `gh run watch` or `gh pr checks --watch`.
+"""
+import argparse, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.request
+
+LOCAL, REMOTE = 0.25, 5.0  # seconds between looks at this machine, and at a server
+GRACE = 3.0  # a log must have no writer this long: steps of one job reopen it
+GONE = {"success", "failed", "canceled", "skipped", "manual"}
+
+
+def writers(path):
+    """PIDs that hold path open for writing, or None when that cannot be known."""
+    if os.stat(path).st_uid != os.getuid():
+        return None  # another user's process, whose files are hidden from us, may be writing
+    if os.path.isdir("/proc/self/fdinfo"):
+        want, found = os.stat(path), set()
+        for pid in filter(str.isdigit, os.listdir("/proc")):
+            try:
+                fds = os.listdir(f"/proc/{pid}/fd")
+            except OSError:
+                continue  # another user's, or gone
+            for fd in fds:
+                try:
+                    st = os.stat(f"/proc/{pid}/fd/{fd}")
+                    if (st.st_dev, st.st_ino) != (want.st_dev, want.st_ino):
+                        continue
+                    with open(f"/proc/{pid}/fdinfo/{fd}") as info:
+                        flags = int(re.search(r"flags:\s*(\d+)", info.read()).group(1), 8)
+                    if flags & os.O_ACCMODE != os.O_RDONLY:
+                        found.add(int(pid))
+                except (OSError, AttributeError):
+                    continue
+        return found
+    lsof = shutil.which("lsof") or "/usr/sbin/lsof"
+    if not os.path.exists(lsof):
+        return None
+    out = subprocess.run([lsof, "-F", "pa", "--", path], capture_output=True, text=True).stdout
+    found, pid = set(), None
+    for line in out.splitlines():
+        if line[:1] == "p":
+            pid = int(line[1:])
+        elif line[:1] == "a" and line[1:] in ("w", "u"):
+            found.add(pid)
+    return found
+
+
+def show(path, lines):
+    with open(path, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        f.seek(max(0, f.tell() - 65536))
+        tail = f.read().decode("utf8", "replace").splitlines()[-lines:]
+    print("\n".join(tail))
+
+
+def wait_log(a, over):
+    ok, bad = (re.compile(p) if p else None for p in (a.ok, a.fail))
+    size, idle, checked, rest = 0, None, 0.0, b""
+    while True:
+        if os.path.exists(a.file):
+            now = os.path.getsize(a.file)
+            if now < size:
+                size, rest = 0, b""  # truncated: a new run
+            if now > size:
+                idle = None
+                with open(a.file, "rb") as f:
+                    f.seek(size)
+                    new = f.read()
+                size += len(new)
+                *whole, rest = (rest + new).split(b"\n")
+                # The unfinished last line counts too: a prompt or "ready" may never get its newline.
+                for line in (raw.decode("utf8", "replace") for raw in (*whole, rest)):
+                    if bad and bad.search(line):
+                        return 1, f"failed: {line.strip()[:200]}"
+                    if ok and ok.search(line):
+                        return 0, f"matched: {line.strip()[:200]}"
+                # Claude Code keeps a background task's file open and signs it off with this line.
+                done = re.match(rb"\[exited with code (\d+)\]", rest or (whole[-1] if whole else b""))
+                if done:
+                    code = int(done.group(1))
+                    return (1 if code or ok else 0), f"the task exited with code {code}" + (" and --ok never appeared" if ok else "")
+            elif time.monotonic() - checked > 1:
+                checked = time.monotonic()
+                alive = writers(a.file)
+                if alive is not None and not alive:
+                    idle = idle or checked
+                    if checked - idle >= GRACE:
+                        return (1, "nothing writes to it any more and --ok never appeared") if ok else (0, "nothing writes to it any more")
+                else:
+                    idle = None
+        if over():
+            return 124, "still running" if os.path.exists(a.file) else "the file does not exist yet"
+        time.sleep(LOCAL)
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    try:  # a zombie has finished; its parent just has not asked
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().rpartition(")")[2].split()[0] != "Z"
+    except OSError:
+        return True
+
+
+def wait_pid(a, over):
+    while any(alive(p) for p in a.pids):
+        if over():
+            return 124, "still running"
+        time.sleep(LOCAL)
+    return 0, "exited"
+
+
+def wait_url(a, over):
+    last = "no answer"
+    while True:
+        try:
+            with urllib.request.urlopen(a.url, timeout=10) as r:
+                return 0, f"HTTP {r.status}"
+        except urllib.error.HTTPError as e:
+            if e.code < 500:
+                return 0, f"HTTP {e.code}"
+            last = f"HTTP {e.code}"
+        except Exception as e:  # refused, reset, timed out, TLS not ready: not up yet
+            last = str(getattr(e, "reason", e))
+        if over():
+            return 124, last
+        time.sleep(LOCAL)
+
+
+def glab(path):
+    r = subprocess.run(["glab", "api", f"projects/:id/{path}"], capture_output=True, text=True)
+    if r.returncode == 0 and (path.endswith("trace") or r.stdout[:1] in "[{"):
+        return r.stdout, None
+    return None, (r.stderr or r.stdout).strip()[:300]
+
+
+def wait_gitlab(a, over):
+    errors, status = 0, "unknown"
+    while True:
+        out, err = glab(f"{a.what}s/{a.id}")
+        if err:
+            errors += 1
+            if errors == 5 or re.search(r"HTTP 40[134]|not a git repo", err):  # a VPN blip passes; these do not
+                return 1, f"GitLab does not answer: {err}"
+        else:
+            errors, status = 0, json.loads(out)["status"]
+            if status in GONE:
+                break
+        if over():
+            return 124, status
+        time.sleep(REMOTE)
+    failed = [a.id] if a.what == "job" and status == "failed" else []
+    if a.what == "pipeline" and status == "failed":
+        jobs, _ = glab(f"pipelines/{a.id}/jobs?scope[]=failed&per_page=100")
+        jobs = [j for j in json.loads(jobs or "[]") if not j["allow_failure"]]
+        print("\n".join(f"failed job {j['id']}: {j['name']}" for j in jobs))
+        failed = [j["id"] for j in jobs[:1]]
+    for job in failed:
+        trace, _ = glab(f"jobs/{job}/trace")
+        clean = re.sub(r"\x1b\[[0-9;]*[A-Za-z]|section_(start|end):\d+:\S*|\r", "", trace or "")
+        clean = re.sub(r"(?m)^\d{4}-\d\d-\d\dT[\d:.]+Z \d\d[OE][+ ]?", "", clean)
+        print("\n".join(clean.rstrip().splitlines()[-a.lines:]))
+    return (0 if status == "success" else 1), status
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, usage=argparse.SUPPRESS)
+    both = argparse.ArgumentParser(add_help=False)
+    both.add_argument("--for", dest="limit", type=float, default=570)
+    both.add_argument("--lines", type=int, default=20)
+    sub = p.add_subparsers(dest="what", required=True)
+    log = sub.add_parser("log", parents=[both])
+    log.add_argument("file")
+    log.add_argument("--ok")
+    log.add_argument("--fail")
+    sub.add_parser("pid", parents=[both]).add_argument("pids", type=int, nargs="+")
+    sub.add_parser("url", parents=[both]).add_argument("url")
+    for kind in ("pipeline", "job"):
+        g = sub.add_parser(kind, parents=[both])
+        g.add_argument("id")
+    a = p.parse_args()
+    start = time.monotonic()
+    run = {"log": wait_log, "pid": wait_pid, "url": wait_url}.get(a.what, wait_gitlab)
+    code, why = run(a, lambda: time.monotonic() - start >= a.limit)
+    if a.what == "log" and os.path.exists(a.file):
+        show(a.file, a.lines)
+    print(f"waitfor: {why} (after {time.monotonic() - start:.0f}s)")
+    return code
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except re.error as e:
+        print(f"waitfor: bad regex: {e}", file=sys.stderr)
+        sys.exit(2)
+    except KeyboardInterrupt:
+        sys.exit(130)

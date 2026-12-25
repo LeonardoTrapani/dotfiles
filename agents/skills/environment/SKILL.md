@@ -1,6 +1,6 @@
 ---
 name: environment
-description: Use before the first command of a session, a preview link, a video, a voice-over, a resource-heavy run, a step on another machine, machine maintenance, and before a step that needs an account, a secret, a dashboard or an external service.
+description: Use before the first command of a session, a preview link, a video, a voice-over, a resource-heavy run, waiting for a job or pipeline, a step on another machine, machine maintenance, and before a step that needs an account, a secret, a dashboard or an external service.
 ---
 
 Run `hostname` first. Two machines share this configuration from `~/dotfiles`, both in one tailnet; from the Mac use full names (`<name>.tail5a2724.ts.net`) or IPs.
@@ -27,6 +27,10 @@ Check what you already have before asking.
 - **`dev-vps`**: from the worktree root, `preview '<dev command> --host $HOST --port $PORT'` prints the tailnet link; `preview log`, `preview stop`. One per worktree, never as a background task. Webhooks: [references/dev-vps.md](references/dev-vps.md#webhooks).
 
 Share a link only after its pages, assets and API calls load.
+
+## Waiting
+
+Never `sleep` a fixed time to see whether something has finished. A background command you started reports back on its own when the harness supports it. For anything else use `waitfor`, which returns as soon as the job ends, fails or dies: `waitfor log <file> --ok <regex> --fail <regex>`, `waitfor pid <pid>`, `waitfor url <url>`, `waitfor pipeline <id>` or `waitfor job <id>` (GitLab). Exit 124 means still running: run it again.
 
 ## Browser
 
