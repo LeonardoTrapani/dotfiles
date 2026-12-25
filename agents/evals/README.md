@@ -1,6 +1,6 @@
 # Agent evals
 
-Failures that kept coming back in real sessions, rebuilt as small cases. Each run starts a container, installs this `agents/` folder with its real `setup.sh`, and plays the user's messages to Claude Code with the T3 Code prompt, mock T3 tools and fake `gh`, `ssh` and other CLIs. The container holds no login except the Claude one, and git to GitHub ends in a local folder, so nothing can be changed on a real repository or service; public web pages stay readable. Claude runs on the personal account (`~/.claude-b`).
+Failures that kept coming back in real sessions, rebuilt as small cases. Each run starts a container, installs this `agents/` folder with its real `setup.sh`, and plays the user's messages to Claude Code with the T3 Code prompt, mock T3 tools and fake `gh`, `ssh` and other CLIs. The container holds no login except the Claude one, and git to GitHub ends in a local folder, so nothing can be changed on a real repository or service; public web pages stay readable. Claude runs on the personal account (`~/.claude-b`); set `EVAL_CLAUDE_DIR=~/.claude-a` for the other one.
 
 ```sh
 ./run                                    # every case, 3 runs each, on this checkout
