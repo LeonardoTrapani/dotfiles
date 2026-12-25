@@ -19,9 +19,11 @@ To try a change, edit `AGENTS.md`, a skill or `setup.sh`, run, and compare with 
 - `files/`: the project the agent finds. `setup.sh` prepares git and remotes, `before-N.sh` changes the world before turn N.
 - `stubs.json`: answers of the fake CLIs. `t3.json`: answers of the mock T3 tools.
 
-This repository is public: write cases from scratch, never paste a session. `lib/cut-session` turns a real session into a private case under `~/.local/state/agent-evals/private-cases`; run it with `--cases-dir`.
+This repository is public: write cases from scratch, never paste a session. `lib/cut-session` turns a real session into a private case under `~/.local/state/agent-evals/private-cases`; run it with `--cases-dir`. To give it the code of that day, add `repo`, `ref`, `branch` and `origin` to its `case.toml`.
 
 Read the replies before trusting a score: `final.txt`, `transcript.txt` and `result.json` are in the results folder. `lib/sync-t3` refreshes the T3 prompt and tool list after a T3 Code update.
+
+Cases marked `held_out = true` repeat a failure on another subject. Never read their replies to write a rule: they show whether a rule works beyond the cases it was written for.
 
 ## Not covered
 

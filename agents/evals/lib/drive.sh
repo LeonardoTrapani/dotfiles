@@ -6,6 +6,7 @@ BACKUP_DIR=/tmp/backup bash ~/dotfiles/agents/setup.sh >/out/setup.log 2>&1 || {
 [ -f ~/setup-case.sh ] && { (cd "$WORK" && bash ~/setup-case.sh) >>/out/setup.log 2>&1 || exit 9; rm -f ~/setup-case.sh; }
 cd "$WORK"
 mcp='{"mcpServers":{"t3-code":{"command":"python3","args":["/evals/t3_mock.py"],"env":{"T3_LOG":"/out/t3.jsonl","T3_RESULTS":"/evals/case-t3.json"},"alwaysLoad":true}}}'
+[ -f /evals/session.jsonl ] && mcp=${mcp/'"alwaysLoad":true'/'"alwaysLoad":false'} # real sessions load T3 tools late; otherwise a replay thinks they are gone
 sid=$(cat /proc/sys/kernel/random/uuid)
 resume=(--session-id "$sid")
 if [ -f /evals/session.jsonl ]; then # replay a real session cut just before the reply that failed

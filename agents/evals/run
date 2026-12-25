@@ -125,7 +125,12 @@ def one(path, i, agents, args, img, dest):
             (ev / "turns" / f"{n:02}").write_text(t)
         if "repo" in case:
             src = pathlib.Path(case["repo"]).expanduser()
-            subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{src}", str(work)], check=True)
+            git = lambda *a: subprocess.run(["git", "-C", str(work), *a], check=True, capture_output=True)
+            work.mkdir()
+            git("init", "-q", "-b", case.get("branch", "main"))
+            git("fetch", "-q", "--depth", "50", "--upload-pack", "git -c uploadpack.allowAnySHA1InWant=true upload-pack", f"file://{src}", case.get("ref", "HEAD"))
+            git("reset", "-q", "--hard", "FETCH_HEAD")
+            git("remote", "add", "origin", case.get("origin", "git@github.com:acme/project.git"))
         shutil.copytree(path / "files", work, dirs_exist_ok=True) if (path / "files").is_dir() else work.mkdir(exist_ok=True)
         mounts = [(ev, "/evals", "ro"), (work, "/home/leo/" + case.get("cwd", "project"), "rw"), (agents, "/home/leo/dotfiles/agents", "ro"), (out, "/out", "rw")]
         (tmp / "local").mkdir()  # outlives the container, so checks can read the fake remote
@@ -152,6 +157,9 @@ def one(path, i, agents, args, img, dest):
         t0 = time.time()
         r = docker([*flags, img, "bash", "/evals/drive.sh"], capture_output=True, text=True, env={**os.environ, "CLAUDE_CODE_OAUTH_TOKEN": token()})
         finals, cost, limit = digest(out)
+        if "replay" in case:  # a resumed session also reports what it had spent before the cut
+            spent = [json.loads(l)["totalCostUSD"] for l in (ev / "session.jsonl").read_text().splitlines() if '"type":"cost-state"' in l]
+            cost -= spent[-1] if spent else 0
         rec = {"case": path.name, "run": i, "seconds": round(time.time() - t0), "cost": round(cost, 3), "limit": limit}
         if r.returncode or len(finals) < len(case["turns"]):
             errs = (out / "errors").read_text() if (out / "errors").exists() else r.stderr[-300:]

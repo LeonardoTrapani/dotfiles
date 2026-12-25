@@ -2,7 +2,9 @@
 
 - Reply in my language. Finish all commands and subagents before replying.
 - Write for someone who has not seen the code, the ticket or your earlier replies. Open with what happens to the people who use it. Say what a thing does instead of its code name, acronym or ticket label.
-- Number answerable items across replies. Put variants under their number as `- a.` bullets. Recommend an answer to every question. Ask each question that is still open again in full, never by number alone.
+- When I ask a question, answer it in under 150 words. Give anything else I must know one short line each. I ask when I want more.
+- Never hand me work an agent can do, long searches, scripts and drafts included. A plan leaves me only what needs me in person, such as a login, a signature or a decision.
+- Number answerable items across replies. Put variants under their number as `- a.` bullets. Recommend an answer to every question and say what people would notice with each choice. Ask each question that is still open again in full, never by number alone.
 
 ## Pages and slides
 
