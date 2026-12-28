@@ -6,15 +6,19 @@
 #   heavy <command> [args...]            queue this command
 #   heavy --max 2h <command> [args...]   allow more than the 90m limit ($HEAVY_MAX)
 #   heavy --if-heavy <command> [args...] queue only a command known to be heavy
-#                                        (the vp, tsrs and pnpm wrappers use this)
+#                                        (the vp, tsrs and pnpm wrappers use this;
+#                                        so can you, for node_modules/.bin/vp)
 #   heavy --add [dir]                    opt a project in, with all its worktrees
 #   heavy --remove [dir]                 opt it out
 #   heavy --status                       show projects, running jobs and the queue
+#   heavy --report [days]                time spent waiting and running (7 days)
+#   heavy --doctor                       check that this shell's vp, tsrs and pnpm queue
 #
 # In a repository that has not opted in, every command runs at once.
 # A command starts at once in a free slot: one per 6 CPUs, or $HEAVY_SLOTS, or
 # ~/.config/heavy/slots (0 turns the queue off). With those taken, as many again
 # start while the machine has idle CPU and memory. The rest wait in order.
+# A job may use every CPU, unless $HEAVY_CPUS or ~/.config/heavy/cpus says how many.
 # Each job runs in its own systemd scope, so the time limit, a stop, or its own
 # end takes every process it started with it. Finished jobs: ~/.cache/heavy/log.tsv.
 set -u
@@ -34,6 +38,15 @@ slot_count() {
     [ "$n" -lt 1 ] && n=1
   fi
   echo $(( 10#$n ))
+}
+
+# Set $cpus to the CPUs one job may use, or to nothing for no limit (the default).
+cpu_limit() {
+  cpus=${HEAVY_CPUS:-}
+  [ -z "$cpus" ] && [ -r "$conf/cpus" ] && cpus=$(tr -d '[:space:]' <"$conf/cpus")
+  [[ "$cpus" =~ ^(0*|0*[1-9][0-9]{0,3})$ ]] || die "'$cpus' is not a number of CPUs; use 8, or 0 for no limit"
+  cpus=$(( 10#0$cpus ))
+  [ "$cpus" -gt 0 ] || cpus=""
 }
 
 # Task names that build, check or test, alone or after `pkg#` or `group:`. Not a
@@ -67,7 +80,7 @@ skip_options() {
 
 # Is "<command> <args>" heavy? The answer is no when in doubt.
 is_heavy() {
-  local name arg sub rest=()
+  local name arg sub before rest=()
   name=$(basename -- "$1"); shift
   for arg in "$@"; do
     case "$arg" in
@@ -77,7 +90,13 @@ is_heavy() {
   done
   case "$name" in
     tsrs | tsc | tsgo) for arg in "$@"; do [ "$arg" = -w ] && return 1; done; return 0 ;;
-    node) for arg in "$@"; do [ "$arg" = --test ] && return 0; done; return 1 ;;
+    node | bun | npx | bunx | env | timeout)
+      [ "$name" = node ] && for arg in "$@"; do [ "$arg" = --test ] && return 0; done
+      # These start another command: judge that one, without `A=b` or a time limit.
+      skip_options "$@"
+      while [[ "${rest[0]:-}" =~ ^([A-Za-z_][A-Za-z0-9_]*=.*|[0-9.]+[smhd]?)$ ]]; do rest=("${rest[@]:1}"); done
+      [ "${#rest[@]}" -gt 0 ] && is_heavy "${rest[@]}"
+      return ;;
     vitest) set -- test "$@"; name=vp ;;
     vpr) set -- run "$@"; name=vp ;;
     vp | pnpm) ;;
@@ -99,6 +118,9 @@ is_heavy() {
     vp:staged | vp:build) return 0 ;;
     vp:run | pnpm:run)
       skip_options "$@"
+      # Before the task name, --dry-run runs nothing; after it, it belongs to the task.
+      before=$(( $# - ${#rest[@]} ))
+      for arg in "${@:1:before}"; do [ "$arg" = --dry-run ] && return 1; done
       [ "${#rest[@]}" -gt 0 ] && heavy_task "${rest[0]}" ;;
     pnpm:exec | pnpm:dlx)
       skip_options "$@"
@@ -151,6 +173,7 @@ status() {
   local -A first=()
   now=$(date +%s)
   echo "heavy: $n slot(s), up to $(( n * 2 )) while the machine has idle CPU and memory"
+  [ -z "$cpus" ] || echo "each job may use $cpus CPUs"
   echo "projects: $(paste -sd' ' "$conf/projects" 2>/dev/null | grep . || echo 'none (opt in with heavy --add)')"
   for f in "$dir"/slot*.info; do
     unit=""
@@ -186,18 +209,99 @@ status() {
   return 0
 }
 
-# Set $ahead to the number of jobs in line before this one, dropping tickets whose
-# owner died. The lock is the sure test, but it starts a process, and every waiter
-# comes here every second or two: test the first ticket only, the rest by pid.
+# Totals from the log of finished jobs, with no paths or commands, so that the
+# output can be shared. Lines that do not parse or lie in the future are left out.
+report() {
+  local days=${1:-7} since now
+  [[ "$days" =~ ^[1-9][0-9]{0,3}$ ]] || die "'$days' is not a number of days; use heavy --report 7"
+  [ -s "$dir/log.tsv" ] || { echo "heavy: no finished jobs recorded"; return; }
+  [ -r "$dir/log.tsv" ] || die "cannot read $dir/log.tsv"
+  now=$(date +%FT%T)
+  since=$(date -d "$days days ago" +%FT%T) || die "cannot work out the date $days days ago"
+  # One line per value, sorted, so that the middle one is easy to find.
+  awk -F'\t' -v since="$since" -v now="$now" '
+    function whole(s) { return s ~ /^[0-9]+$/ && length(s) <= 7 }
+    $0 == "" { next }
+    NF != 8 || $1 !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]$/ ||
+      $1 > now || !whole($2) || !whole($3) || !whole($4) || !whole($5) { print "bad", 0; next }
+    $1 >= since { print "wait", $2; print "run", $3; print "exit", $5 }' "$dir/log.tsv" |
+    sort -k1,1 -k2,2n | awk -v days="$days" '
+    function median(list) { return (list[int((n + 1) / 2)] + list[int(n / 2) + 1]) / 2 }
+    $1 == "bad" { bad++ }
+    $1 == "wait" { wait[++n] = $2; waited += $2; some += $2 > 0; long += $2 > 600 }
+    $1 == "run" { run[++r] = $2; ran += $2 }
+    $1 == "exit" && $2 == 0 { ok++; next }
+    $1 == "exit" && $2 == 124 { limit++; next }
+    $1 == "exit" && $2 ~ /^(129|130|137|143)$/ { stopped++; next }
+    $1 == "exit" { failed++ }
+    END {
+      printf "heavy: last %d day(s), %d finished job(s)\n", days, n
+      if (n) {
+        printf "  waiting: %.0fs in total, median %.10gs, longest %ds; %d waited, %d for over 10 minutes\n", waited, median(wait), wait[n], some, long
+        printf "  running: %.0fs in total, median %.10gs, longest %ds\n", ran, median(run), run[n]
+        printf "  results: %d ok, %d failed, %d timed out, %d stopped\n", ok, failed, limit, stopped
+        print "Totals add up jobs that overlapped. Jobs cancelled in line, or that never came through heavy, are not here."
+      }
+      if (bad) printf "%d unreadable or future line(s) in the log skipped\n", bad
+    }'
+}
+
+# Does this file send its command through heavy, as the vp and pnpm wrappers do?
+is_wrapper() { head -c 4096 -- "$1" 2>/dev/null | grep -aq -- '--if-heavy'; }
+
+# Nothing can catch a command that skips the wrappers, so show where a plain name
+# leads from here. Fails when a command that has a wrapper would not use it.
+doctor() {
+  local name first wrapper file where bad=0
+  if [ "$(slot_count)" = 0 ]; then echo "The queue is off: every command runs at once."
+  elif inside_job; then echo "This shell is part of a heavy job: its commands run at once, in that job's slot."
+  elif where=$(project) && opted_in "$where"; then echo "This project queues its heavy commands."
+  else echo "This project has not opted in: its commands run at once (heavy --add)."; fi
+  for name in vp vpr tsrs pnpm; do
+    first="" wrapper=""
+    while IFS= read -r file; do
+      [ -n "$first" ] || first=$file
+      if is_wrapper "$file"; then wrapper=$file; break; fi
+    done < <(type -ap -- "$name")
+    if [ -z "$first" ]; then echo "  $name: not on PATH"
+    elif [ "$first" = "$wrapper" ]; then echo "  $name: ok, $first"
+    elif [ -n "$wrapper" ]; then
+      bad=1
+      echo "  $name: SKIPS THE QUEUE, $first comes before $wrapper on PATH"
+    else bad=1; echo "  $name: SKIPS THE QUEUE, $first is not a wrapper"; fi
+  done
+  for name in vitest tsc tsgo; do
+    file=$(type -P -- "$name") && echo "  $name: never queues by name, $file"
+  done
+  [ "$bad" = 0 ] || echo "Take node_modules/.bin off the front of PATH, or run: heavy --if-heavy <path> [args...]"
+  return "$bad"
+}
+
+# Set $ahead to the number of jobs in line before this one and $previous to the
+# ticket of the last of them, dropping tickets whose owner died. The lock is the
+# sure test, but it starts a process: test the first ticket only, the rest by pid.
 count_ahead() {
   local t
-  ahead=0
+  ahead=0 previous=""
   for t in "$dir"/queue/*; do
     [ "$t" = "$ticket" ] && return
     if ! kill -0 "${t##*-}" 2>/dev/null; then rm -f "$t"; continue; fi
     [ "$ahead" = 0 ] && flock -n "$t" rm -f "$t" 2>/dev/null && continue
-    ahead=$(( ahead + 1 ))
+    ahead=$(( ahead + 1 )) previous=$t
   done
+}
+
+# Sleep until the job just before this one leaves the line. Its owner holds a lock
+# on its ticket, so the system wakes this one, and only this one, right then. If
+# this process is killed, the sleeper ends within 2s and does not keep our ticket.
+wait_for_previous() {
+  { exec 7<"$previous"; } 2>/dev/null || return # it just left
+  if flock -s -w 2 7 8>&- </dev/null >/dev/null 2>&1; then
+    rm -f "$previous" # already gone, unless its owner was killed
+  else
+    sleep 0.2 8>&-
+  fi
+  exec 7<&-
 }
 
 # Has the machine been idle enough over the last few seconds, with the job that
@@ -236,8 +340,11 @@ run_job() {
     # Under contention, all jobs together get the same share as t3code.service.
     systemctl --user set-property --runtime app-heavy.slice CPUWeight=1000 2>/dev/null
     launch=(systemd-run --user --scope --quiet --collect --expand-environment=no --slice=app-heavy.slice
-      --unit="$unit" -p RuntimeMaxSec="$max" -p TimeoutStopSec=10 --)
+      --unit="$unit" -p RuntimeMaxSec="$max" -p TimeoutStopSec=10)
+    [ -z "$cpus" ] || launch+=(-p CPUQuota="$(( cpus * 100 ))%")
+    launch+=(--)
   else
+    [ -z "$cpus" ] || echo "heavy: no systemd here, so the limit of $cpus CPUs does not apply" >&2
     launch=(timeout --foreground --kill-after=10 "$max")
   fi
   started=$(date +%s)
@@ -290,7 +397,9 @@ limit=${HEAVY_MAX:-90m}
 only_if_heavy=""
 while :; do
   case "${1:-}" in
-    --status) status; exit ;;
+    --status) cpu_limit; status; exit ;;
+    --report) report "${2:-}"; exit ;;
+    --doctor) doctor; exit ;;
     --add | --remove)
       where=$(project "${2:-.}") || die "${2:-$PWD} is not in a git repository"
       mkdir -p "$conf"
@@ -321,6 +430,7 @@ if inside_job || ! has_queue "$n"; then exec "$@"; fi
 if where=$(project); then opted_in "$where" || exec "$@"; elif [ -n "$only_if_heavy" ]; then exec "$@"; fi
 
 to_seconds max "$limit"
+cpu_limit
 type -P -- "$1" >/dev/null || { echo "heavy: $1: command not found" >&2; exit 127; }
 
 queued=$(date +%s)
@@ -356,6 +466,6 @@ while :; do
     fi
     next_note=$(( now + 600 ))
   fi
-  # The next in line looks often, so that a free slot does not sit idle.
-  if [ "$ahead" = 0 ]; then sleep 0.5; else sleep $(( 1 + RANDOM % 2 )); fi
+  # Only the first in line looks for a free slot, and often, so none sits idle.
+  if [ "$ahead" = 0 ]; then sleep 0.2 8>&-; else wait_for_previous; fi
 done

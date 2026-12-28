@@ -40,7 +40,9 @@ Never run `find` or `grep -r` on `/` or a home folder: name the folder, or give 
 
 `dev-vps` is shared with other threads, so in projects that opted in (`heavy --status` lists them) big tests, checks and builds wait in line while the machine is busy. Everywhere else, just run commands.
 
-- Run `vp`, `tsrs` and `pnpm` by name: they queue on their own. Through `npx`, `bunx`, `node_modules/.bin` or a `PATH` that puts it first, they skip the line and slow everyone down. For another Bun version, add only its `bin` folder to `PATH`. Run any other heavy command as `heavy <command>`.
+- Run `vp`, `tsrs` and `pnpm` by name: they queue on their own. Through `npx`, `bunx`, `node_modules/.bin` or a `PATH` that puts it first, they skip the line and slow everyone down. For another Bun version, add only its `bin` folder to `PATH`.
+- When you need a specific copy, put `heavy --if-heavy` before it: `heavy --if-heavy node_modules/.bin/vp check`. It also works before `npx`, `bunx`, `env A=b`, `timeout 300`, `vitest` and `tsc`, and a run on one to three files still starts at once. Run any other heavy command as `heavy <command>`, which always queues.
+- After changing `PATH`, run `heavy --doctor`: it says whether these commands still queue from your shell.
 - Start a big command once, in the background with the longest timeout your tool allows, then do other work until you are told it ended. Waiting is not a hang: don't poll it, restart it or check resources.
 - Put a time limit inside, or the wait counts too: `heavy timeout 300 vp test run <file>`, never `timeout 300 vp ...`.
 - A job stops after 90 minutes with exit code 124. For a batch, put `heavy` on each step rather than around the whole script; for one long job, `heavy --max 2h <command>`.

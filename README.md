@@ -113,6 +113,7 @@ rclone cat "gdrive-crypt:Sessioni AI/<date>/<archive>.tar.zst" | zstd -d | tar -
 - `scripts/setup-nvim.sh` - nvim dependencies
 - `preview` (in `bin`) - serve a worktree's dev server over tailnet HTTPS (Linux servers)
 - `leftovers` (in `bin`) - read-only list of old dev servers, containers and untouched worktrees
+- `heavy` (in `bin`) - line for big tests, checks and builds on a shared server; `tests/heavy.sh` tests it in isolation
 - `scripts/setup-trezor.sh` - Trezor udev rules
 
 ## 1Password SSH
